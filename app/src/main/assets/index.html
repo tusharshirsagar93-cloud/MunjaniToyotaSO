@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Munjani Toyota — SO Field Visit & EOD Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+  body{background:#f1f5f9;color:#0f172a;padding-bottom:72px}
+  /* Full-Red Login Gate */
+  #loginGate{position:fixed;inset:0;background:linear-gradient(160deg,#dc2626,#991b1b);z-index:999;display:flex;align-items:center;justify-content:center;padding:24px}
+  .login-box{width:100%;max-width:360px;text-align:center;color:#fff}
+  .mt-logo{width:76px;height:76px;border-radius:22px;background:#fff;color:#dc2626;font-weight:900;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 28px rgba(0,0,0,.28)}
+  .login-box h1{font-size:24px;font-weight:800;margin-bottom:4px}
+  .login-box p{font-size:13px;color:#fecaca;margin-bottom:22px}
+  .l-field{position:relative;margin-bottom:12px}
+  .l-field input{width:100%;padding:13px 40px 13px 14px;border-radius:12px;border:none;font-size:14.5px;outline:none}
+  .eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:16px;color:#475569}
+  .l-btn{width:100%;padding:14px;border:none;border-radius:12px;background:#0f172a;color:#fff;font-weight:800;font-size:15px;cursor:pointer;margin-top:6px}
+  /* Header */
+  header{background:#0f172a;color:#fff;padding:14px 16px;border-bottom:3px solid #dc2626}
+  .h-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .h-brand{display:flex;align-items:center;gap:10px}
+  .h-badge{width:34px;height:34px;border-radius:9px;background:#dc2626;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .logout-btn{background:#dc2626;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+  .h-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .h-filters input,.h-filters select{width:100%;padding:8px 10px;border-radius:9px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12.5px}
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:12px}
+  @media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:#fff;border-radius:12px;padding:10px;border:1px solid #e2e8f0;text-align:center}
+  .kpi b{font-size:19px;color:#dc2626;display:block}
+  .kpi span{font-size:11px;color:#64748b;font-weight:600}
+  /* Tabs */
+  .tabs{display:flex;gap:6px;padding:0 12px 10px;overflow-x:auto}
+  .tab{flex:1;padding:10px 8px;border:none;border-radius:10px;background:#e2e8f0;font-weight:700;font-size:12.5px;cursor:pointer;white-space:nowrap}
+  .tab.on{background:#dc2626;color:#fff}
+  .panel{display:none;padding:0 12px 20px}.panel.on{display:block}
+  .card{background:#fff;border-radius:14px;padding:14px;border:1px solid #e2e8f0;margin-bottom:12px}
+  .card h3{font-size:15px;margin-bottom:10px;color:#0f172a}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  label{font-size:11.5px;font-weight:700;color:#475569;display:block;margin:8px 0 4px}
+  input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;font-size:13.5px;background:#fff}
+  .btn{width:100%;padding:12px;border:none;border-radius:11px;background:#dc2626;color:#fff;font-weight:800;font-size:14px;cursor:pointer;margin-top:12px}
+  .btn-dark{background:#0f172a}
+  .btn-green{background:#16a34a}
+  .cam-row{display:flex;gap:8px;margin-top:8px}
+  .cam-btn{flex:1;padding:10px;border-radius:10px;border:1px dashed #dc2626;background:#fef2f2;color:#dc2626;font-weight:700;font-size:12px;text-align:center;cursor:pointer}
+  .thumb{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;cursor:pointer;margin-top:8px}
+  .item{border-left:4px solid #dc2626;padding:10px 12px;background:#f8fafc;border-radius:10px;margin-bottom:8px}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+  th,td{border:1px solid #e2e8f0;padding:6px;text-align:left}
+  th{background:#f8fafc}
+  #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+  #lightbox img{max-width:100%;max-height:90vh;border-radius:12px}
+  @media print{.tabs,header button,.btn{display:none!important}}
+</style>
+</head>
+<body>
+<div id="loginGate">
+  <div class="login-box">
+    <div class="mt-logo">MT</div>
+    <h1>Munjani Toyota</h1>
+    <p>SO Field Visit &amp; EOD Tracker</p>
+    <div class="l-field"><input id="lUser" placeholder="SO Username / Employee ID" value="SO_Munjani"></div>
+    <div class="l-field">
+      <input id="lPass" type="password" placeholder="Password" value="1234">
+      <span class="eye" onclick="var p=document.getElementById('lPass');p.type=p.type==='password'?'text':'password'">👁</span>
+    </div>
+    <button class="l-btn" onclick="doLogin()">Sign In →</button>
+  </div>
+</div>
+
+<header>
+  <div class="h-top">
+    <div class="h-brand">
+      <div class="h-badge">MT</div>
+      <div><b style="font-size:15px">Munjani Toyota</b><div style="font-size:11px;color:#94a3b8">SO Field Visit &amp; EOD Tracker</div></div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Logout 🔒</button>
+  </div>
+  <div class="h-filters">
+    <input id="soName" placeholder="SO Name" value="Sales Officer" oninput="saveMeta()">
+    <input id="visitDate" type="date" onchange="renderAll()">
+    <select id="branchSel" onchange="saveMeta()" style="grid-column:span 2">
+      <option>Amit Nagar - Vadodara</option>
+      <option>Bodeli - Chhota Udaipur</option>
+      <option>Piplod - Surat</option>
+      <option>Rajpipla - Narmada</option>
+      <option>Sevasi - Vadodara</option>
+      <option>Udhana Sachin Road - Surat</option>
+      <option>Varachha Main Road - Surat</option>
+    </select>
+  </div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><b id="kVisits">0</b><span>Today's Visits</span></div>
+  <div class="kpi"><b id="kTD">0</b><span>Test Drives</span></div>
+  <div class="kpi"><b id="kHot">0</b><span>Hot / Booked</span></div>
+  <div class="kpi"><b id="kHrs">0.0h</b><span>Field Hours</span></div>
+  <div class="kpi"><b id="kPlan">0</b><span>Tomorrow's Plan</span></div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="sw(0)">📍 Log Visit</button>
+  <button class="tab" onclick="sw(1)">📅 Next-Day Plan</button>
+  <button class="tab" onclick="sw(2)">📊 Senior EOD Report</button>
+</div>
+
+<div id="p0" class="panel on">
+  <div class="card">
+    <h3>Log Customer Home / Field Visit</h3>
+    <label>Customer Name &amp; Mobile</label>
+    <div class="grid2"><input id="vCust" placeholder="Customer Name"><input id="vPhone" type="tel" placeholder="Mobile"></div>
+    <label>Area / Location</label>
+    <input id="vArea" placeholder="Area / Society">
+    <div class="grid2">
+      <div><label>Start Time</label><input id="vStart" type="time" value="10:00"></div>
+      <div><label>End Time</label><input id="vEnd" type="time" value="10:45"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Toyota Model</label><select id="vModel" onchange="fillVars('vModel','vVar')"></select></div>
+      <div><label>Variant</label><select id="vVar"></select></div>
+    </div>
+    <div class="grid2">
+      <div><label>Outcome / Status</label><select id="vStatus"><option>Test Drive</option><option>Hot Lead</option><option>Booked</option><option>Follow-up</option><option>Cold</option></select></div>
+      <div><label>Remarks</label><input id="vNote" placeholder="Key feedback"></div>
+    </div>
+    <label>Customer Photo Proof (Auto Date-Time Watermark)</label>
+    <div class="cam-row">
+      <label class="cam-btn">🤳 Selfie<input type="file" accept="image/*" capture="user" hidden onchange="handlePhoto(this)"></label>
+      <label class="cam-btn">📷 Back Cam<input type="file" accept="image/*" capture="environment" hidden onchange="handlePhoto(this)"></label>
+      <label class="cam-btn">🖼 Gallery<input type="file" accept="image/*" hidden onchange="handlePhoto(this)"></label>
+    </div>
+    <img id="vPhotoPreview" class="thumb" style="display:none" onclick="openLB(this.src)">
+    <button class="btn" onclick="addVisit()">+ Save Field Visit</button>
+  </div>
+  <div class="card"><h3>Today's Timeline</h3><div id="timeline"></div></div>
+</div>
+
+<div id="p1" class="panel">
+  <div class="card">
+    <h3>Tomorrow's Planned Visit</h3>
+    <div class="grid2">
+      <div><label>Planned Time</label><input id="nTime" type="time" value="10:30"></div>
+      <div><label>Priority</label><select id="nPrio"><option>High (Hot)</option><option>Medium</option><option>Follow-up</option></select></div>
+    </div>
+    <label>Customer &amp; Area</label>
+    <div class="grid2"><input id="nCust" placeholder="Customer Name"><input id="nArea" placeholder="Area"></div>
+    <div class="grid2">
+      <div><label>Toyota Model</label><select id="nModel" onchange="fillVars('nModel','nVar')"></select></div>
+      <div><label>Variant</label><select id="nVar"></select></div>
+    </div>
+    <label>Visit Objective</label>
+    <input id="nObj" placeholder="e.g. Home Test Drive / Booking Closure">
+    <button class="btn" onclick="addPlan()">+ Add to Next-Day Plan</button>
+  </div>
+  <div class="card"><h3>Next-Day Plan List</h3><div id="planList"></div></div>
+</div>
+
+<div id="p2" class="panel">
+  <div class="card">
+    <h3>Senior EOD Report (TL &amp; BM)</h3>
+    <div class="grid2">
+      <button class="btn btn-green" onclick="copyWA()">💬 Copy for WhatsApp</button>
+      <button class="btn btn-dark" onclick="window.print()">🖨 Print / Save PDF</button>
+      <button class="btn" onclick="exportXLSX(false)">📥 Download Excel (.xlsx)</button>
+      <button class="btn btn-dark" onclick="exportXLSX(true)">📤 Share Excel via Media</button>
+    </div>
+    <div id="repTables" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<div id="lightbox" onclick="this.style.display='none'"><img id="lbImg"></div>
+
+<script>
+const MODELS = {
+  "Glanza": ["E", "S", "S AMT", "S CNG", "G", "G AMT", "G CNG", "V", "V AMT"],
+  "Urban Cruiser Taisor": ["E", "S", "S+", "G Turbo", "V Turbo", "E-CNG"],
+  "Rumion": ["S MT", "S AT", "G MT", "V MT", "V AT", "S CNG"],
+  "Urban Cruiser Hyryder": ["E", "S", "G", "G(O)", "V", "NeoDrive", "E-CNG", "AWD", "Strong Hybrid", "Aero Black Edition"],
+  "Urban Cruiser Ebella (EV)": ["Standard EV", "Long Range EV"],
+  "Innova Crysta": ["GX", "GX+", "VX", "ZX"],
+  "Innova Hycross": ["GX", "GX(O)", "VX", "VX(O)", "ZX", "ZX(O)"],
+  "Hilux": ["STD 4x4 MT", "High 4x4 MT", "High 4x4 AT"],
+  "Fortuner": ["4x2 MT", "4x2 AT", "4x4 MT", "4x4 AT", "GR-S"],
+  "Fortuner Legender": ["4x2 AT", "4x4 AT"],
+  "Camry": ["Elegance Hybrid", "Sprint Edition"],
+  "Vellfire": ["Hi", "VIP Executive Lounge"],
+  "Land Cruiser 300": ["ZX", "GR-S"]
+};
+let curPhoto = "";
+let visits = JSON.parse(localStorage.getItem("mt_visits") || "[]");
+let plans = JSON.parse(localStorage.getItem("mt_plans") || "[]");
+
+document.getElementById("visitDate").value = new Date().toISOString().slice(0, 10);
+if (localStorage.getItem("mt_so")) document.getElementById("soName").value = localStorage.getItem("mt_so");
+if (localStorage.getItem("mt_br")) document.getElementById("branchSel").value = localStorage.getItem("mt_br");
+if (localStorage.getItem("mt_auth") === "1") document.getElementById("loginGate").style.display = "none";
+
+["vModel", "nModel"].forEach(id => {
+  const s = document.getElementById(id);
+  Object.keys(MODELS).forEach(m => s.innerHTML += `<option>${m}</option>`);
+});
+fillVars("vModel", "vVar"); fillVars("nModel", "nVar");
+
+function fillVars(mId, vId) {
+  const m = document.getElementById(mId).value;
+  document.getElementById(vId).innerHTML = (MODELS[m] || []).map(v => `<option>${v}</option>`).join("");
+}
+function doLogin() {
+  if (!document.getElementById("lUser").value.trim() || !document.getElementById("lPass").value.trim()) return alert("Enter Username & Password");
+  localStorage.setItem("mt_auth", "1");
+  document.getElementById("loginGate").style.display = "none";
+}
+function doLogout() {
+  localStorage.removeItem("mt_auth");
+  document.getElementById("loginGate").style.display = "flex";
+}
+function saveMeta() {
+  localStorage.setItem("mt_so", document.getElementById("soName").value);
+  localStorage.setItem("mt_br", document.getElementById("branchSel").value);
+}
+function sw(i) {
+  document.querySelectorAll(".tab").forEach((t, idx) => t.classList.toggle("on", idx === i));
+  document.querySelectorAll(".panel").forEach((p, idx) => p.classList.toggle("on", idx === i));
+  renderAll();
+}
+function openLB(src) { document.getElementById("lbImg").src = src; document.getElementById("lightbox").style.display = "flex"; }
+
+function handlePhoto(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      const sc = Math.min(1, 900 / img.width);
+      c.width = img.width * sc; c.height = img.height * sc;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(0, c.height - 42, c.width, 42);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 14px sans-serif";
+      const stamp = `Munjani Toyota | ${document.getElementById("soName").value} | ${new Date().toLocaleString()}`;
+      ctx.fillText(stamp, 10, c.height - 16);
+      curPhoto = c.toDataURL("image/jpeg", 0.75);
+      const pv = document.getElementById("vPhotoPreview"); pv.src = curPhoto; pv.style.display = "block";
+    };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(f);
+}
+
+function mins(a, b) {
+  const [h1, m1] = a.split(":").map(Number), [h2, m2] = b.split(":").map(Number);
+  return Math.max(0, (h2 * 60 + m2) - (h1 * 60 + m1));
+}
+function addVisit() {
+  const cust = document.getElementById("vCust").value.trim();
+  if (!cust) return alert("Enter Customer Name");
+  visits.unshift({
+    date: document.getElementById("visitDate").value,
+    cust, phone: document.getElementById("vPhone").value.trim(),
+    area: document.getElementById("vArea").value.trim(),
+    start: document.getElementById("vStart").value, end: document.getElementById("vEnd").value,
+    model: document.getElementById("vModel").value, variant: document.getElementById("vVar").value,
+    status: document.getElementById("vStatus").value, note: document.getElementById("vNote").value.trim(),
+    photo: curPhoto
+  });
+  localStorage.setItem("mt_visits", JSON.stringify(visits));
+  curPhoto = ""; document.getElementById("vPhotoPreview").style.display = "none"; document.getElementById("vCust").value = "";
+  renderAll();
+}
+function addPlan() {
+  const cust = document.getElementById("nCust").value.trim();
+  if (!cust) return alert("Enter Customer Name");
+  plans.push({
+    date: document.getElementById("visitDate").value,
+    time: document.getElementById("nTime").value, prio: document.getElementById("nPrio").value,
+    cust, area: document.getElementById("nArea").value.trim(),
+    model: document.getElementById("nModel").value, variant: document.getElementById("nVar").value,
+    obj: document.getElementById("nObj").value.trim()
+  });
+  localStorage.setItem("mt_plans", JSON.stringify(plans));
+  document.getElementById("nCust").value = "";
+  renderAll();
+}
+function renderAll() {
+  const d = document.getElementById("visitDate").value;
+  const tv = visits.filter(v => v.date === d), tp = plans.filter(p => p.date === d);
+  const td = tv.filter(v => v.status === "Test Drive").length;
+  const hot = tv.filter(v => v.status === "Hot Lead" || v.status === "Booked").length;
+  const hrs = (tv.reduce((s, v) => s + mins(v.start, v.end), 0) / 60).toFixed(1);
+  document.getElementById("kVisits").textContent = tv.length;
+  document.getElementById("kTD").textContent = td;
+  document.getElementById("kHot").textContent = hot;
+  document.getElementById("kHrs").textContent = hrs + "h";
+  document.getElementById("kPlan").textContent = tp.length;
+
+  document.getElementById("timeline").innerHTML = tv.length ? tv.map(v => `
+    <div class="item">
+      <b>${v.cust}</b> (${v.start}–${v.end}) • <span style="color:#dc2626">${v.status}</span>
+      <div style="font-size:12px;color:#475569">${v.model} ${v.variant} • ${v.area} ${v.note ? "• " + v.note : ""}</div>
+      ${v.photo ? `<img src="${v.photo}" class="thumb" onclick="openLB('${v.photo}')">` : ""}
+    </div>`).join("") : "<p style='font-size:12.5px;color:#64748b'>No visits logged for this date.</p>";
+
+  document.getElementById("planList").innerHTML = tp.length ? tp.map(p => `
+    <div class="item"><b>${p.time} — ${p.cust}</b> (${p.prio})<div style="font-size:12px;color:#475569">${p.model} ${p.variant} • ${p.area} • ${p.obj}</div></div>
+  `).join("") : "<p style='font-size:12.5px;color:#64748b'>No plans added yet.</p>";
+
+  document.getElementById("repTables").innerHTML = `
+    <h4 style="margin-top:8px">Today's Visits (${tv.length})</h4>
+    <table><tr><th>Time</th><th>Customer</th><th>Model</th><th>Status</th></tr>
+    ${tv.map(v => `<tr><td>${v.start}-${v.end}</td><td>${v.cust}</td><td>${v.model} ${v.variant}</td><td>${v.status}</td></tr>`).join("")}</table>
+    <h4 style="margin-top:12px">Next-Day Plan (${tp.length})</h4>
+    <table><tr><th>Time</th><th>Customer</th><th>Model</th><th>Objective</th></tr>
+    ${tp.map(p => `<tr><td>${p.time}</td><td>${p.cust}</td><td>${p.model} ${p.variant}</td><td>${p.obj}</td></tr>`).join("")}</table>`;
+}
+function copyWA() {
+  const d = document.getElementById("visitDate").value, tv = visits.filter(v => v.date === d), tp = plans.filter(p => p.date === d);
+  const txt = `*Munjani Toyota — SO EOD Report*\nSO: ${document.getElementById("soName").value}\nBranch: ${document.getElementById("branchSel").value}\nDate: ${d}\nVisits: ${tv.length}\n\n*Today's Visits:*\n` +
+    tv.map((v, i) => `${i + 1}. ${v.start}-${v.end} | ${v.cust} | ${v.model} ${v.variant} | ${v.status}`).join("\n") +
+    `\n\n*Tomorrow's Plan:*\n` + tp.map((p, i) => `${i + 1}. ${p.time} | ${p.cust} | ${p.model} ${p.variant} | ${p.obj}`).join("\n");
+  navigator.clipboard?.writeText(txt);
+  alert("WhatsApp EOD Report copied!");
+}
+async function exportXLSX(share) {
+  if (typeof XLSX === "undefined") return alert("Internet needed for Excel library");
+  const d = document.getElementById("visitDate").value, tv = visits.filter(v => v.date === d), tp = plans.filter(p => p.date === d);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ SO: document.getElementById("soName").value, Branch: document.getElementById("branchSel").value, Date: d, Visits: tv.length, NextDayPlan: tp.length }]), "Summary");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tv.map(v => ({ Start: v.start, End: v.end, Customer: v.cust, Phone: v.phone, Area: v.area, Model: v.model, Variant: v.variant, Status: v.status, Remarks: v.note }))), "Today_Visits");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tp.map(p => ({ Time: p.time, Customer: p.cust, Area: p.area, Model: p.model, Variant: p.variant, Priority: p.prio, Objective: p.obj }))), "Next_Day_Plan");
+  const fn = `MunjaniToyota_EOD_${d}.xlsx`;
+  if (share && navigator.share) {
+    const buf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    const file = new File([buf], fn, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    await navigator.share({ title: fn, files: [file] });
+  } else {
+    XLSX.writeFile(wb, fn);
+  }
+}
+renderAll();
+</script>
+</body>
+</html>
