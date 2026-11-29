@@ -19,7 +19,7 @@
   .eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:16px;color:#475569}
   .l-btn{width:100%;padding:14px;border:none;border-radius:12px;background:#0f172a;color:#fff;font-weight:800;font-size:15px;cursor:pointer;margin-top:6px}
   /* Header */
-  header{background:#0f172a;color:#fff;padding:14px 16px;border-bottom:3px solid #dc2626}
+  header{background:linear-gradient(145deg,#090d16,#18181b);color:#fff;padding:16px;border-bottom:4px solid #eb0a1e}
   .h-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
   .h-brand{display:flex;align-items:center;gap:10px}
   .h-badge{width:34px;height:34px;border-radius:9px;background:#dc2626;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px}
@@ -28,7 +28,7 @@
   .h-filters input,.h-filters select{width:100%;padding:8px 10px;border-radius:9px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12.5px}
   /* KPIs */
   .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:12px}
-  @media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi:last-child{grid-column:span 2}}
   .kpi{background:#fff;border-radius:12px;padding:10px;border:1px solid #e2e8f0;text-align:center}
   .kpi b{font-size:19px;color:#dc2626;display:block}
   .kpi span{font-size:11px;color:#64748b;font-weight:600}
@@ -60,7 +60,7 @@
 <body>
 <div id="loginGate">
   <div class="login-box">
-    <div class="mt-logo">MT</div>
+    <img src="logo.png" class="mt-logo" style="padding:0;object-fit:cover">
     <h1>Munjani Toyota</h1>
     <p>SO Field Visit &amp; EOD Tracker</p>
     <div class="l-field"><input id="lUser" placeholder="SO Username / Employee ID" value="SO_Munjani"></div>
@@ -75,7 +75,7 @@
 <header>
   <div class="h-top">
     <div class="h-brand">
-      <div class="h-badge">MT</div>
+      <img src="logo.png" class="h-badge" style="object-fit:cover">
       <div><b style="font-size:15px">Munjani Toyota</b><div style="font-size:11px;color:#94a3b8">SO Field Visit &amp; EOD Tracker</div></div>
     </div>
     <button class="logout-btn" onclick="doLogout()">Logout 🔒</button>
@@ -85,6 +85,7 @@
     <input id="visitDate" type="date" onchange="renderAll()">
     <select id="branchSel" onchange="saveMeta()" style="grid-column:span 2">
       <option>Amit Nagar - Vadodara</option>
+      <option>Block No-49, Tadkuva, Vyara</option>
       <option>Bodeli - Chhota Udaipur</option>
       <option>Piplod - Surat</option>
       <option>Rajpipla - Narmada</option>
@@ -129,11 +130,7 @@
       <div><label>Remarks</label><input id="vNote" placeholder="Key feedback"></div>
     </div>
     <label>Customer Photo Proof (Auto Date-Time Watermark)</label>
-    <div class="cam-row">
-      <label class="cam-btn">🤳 Selfie<input type="file" accept="image/*" capture="user" hidden onchange="handlePhoto(this)"></label>
-      <label class="cam-btn">📷 Back Cam<input type="file" accept="image/*" capture="environment" hidden onchange="handlePhoto(this)"></label>
-      <label class="cam-btn">🖼 Gallery<input type="file" accept="image/*" hidden onchange="handlePhoto(this)"></label>
-    </div>
+    <div class="cam-row"><label class="cam-btn" style="flex:1">📷 Take Customer Photo<input type="file" accept="image/*" capture="environment" hidden onchange="handlePhoto(this)"></label></div>
     <img id="vPhotoPreview" class="thumb" style="display:none" onclick="openLB(this.src)">
     <button class="btn" onclick="addVisit()">+ Save Field Visit</button>
   </div>
