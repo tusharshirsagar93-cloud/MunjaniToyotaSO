@@ -132,6 +132,30 @@ function hideOldLogin(){
   });
 }
 
+
+function populateTLAndSO(){
+  const tlSel=document.getElementById("tlSelect"), soSel=document.getElementById("soSelect"), soInp=document.getElementById("soName");
+  if(!tlSel||!soSel)return;
+  const bSel=document.querySelector("select option[value*='Vadodara']")?.parentElement;
+  const list=mtData.tls.filter(t=>t.branch===(bSel?bSel.value:""));
+  if(!list.length){ tlSel.innerHTML='<option value="">No TL in branch</option>'; soSel.innerHTML='<option value="__custom__">Type SO manually</option>'; return; }
+  tlSel.innerHTML=list.map(t=>`<option value="${t.id}">TL: ${t.name}</option>`).join("");
+  tlSel.onchange=onTLChange; soSel.onchange=onSOChange;
+  onTLChange();
+}
+function onTLChange(){
+  const tlSel=document.getElementById("tlSelect"), soSel=document.getElementById("soSelect");
+  const tl=mtData.tls.find(t=>t.id===tlSel.value);
+  if(!tl){ soSel.innerHTML='<option value="__custom__">Type SO manually</option>'; return; }
+  soSel.innerHTML=tl.sos.map(x=>`<option value="${x.name}">${x.name}</option>`).join("")+'<option value="__custom__">+ Other SO</option>';
+  onSOChange();
+}
+function onSOChange(){
+  const soSel=document.getElementById("soSelect"), soInp=document.getElementById("soName");
+  if(!soInp)return;
+  if(soSel.value==="__custom__"){ soInp.style.display=""; soInp.value=""; } else { soInp.value=soSel.value; }
+}
+
 function applySession(){
   hideOldLogin();
   wireUI();
