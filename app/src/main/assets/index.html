@@ -57,17 +57,26 @@
   @media print{.tabs,header button,.btn{display:none!important}}
 </style>
 
+
 <style id="mtMgrCss">
-.mgr-btn{background:#1e293b;color:#fff;border:1px solid #475569;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
-.mgr-modal{position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:9999;display:none;align-items:center;justify-content:center;padding:12px}
-.mgr-box{background:#fff;color:#0f172a;width:100%;max-width:520px;max-height:88vh;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.mgr-hdr{background:linear-gradient(135deg,#0f172a,#b91c1c);color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
-.mgr-body{padding:14px;overflow-y:auto;flex:1;background:#f8fafc;font-size:13px}
+.hamb-btn{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:6px 11px;font-size:17px;line-height:1;font-weight:700;cursor:pointer}
+#hambDrawer{position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:9998;display:none}
+#hambPanel{position:absolute;top:0;right:0;width:275px;max-width:82vw;height:100%;background:#fff;color:#0f172a;box-shadow:-8px 0 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.hamb-hdr{background:linear-gradient(135deg,#0f172a,#b91c1c);color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.hamb-item{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:13.5px;font-weight:700;cursor:pointer}
+.full-modal{position:fixed;inset:0;background:#f8fafc;color:#0f172a;z-index:9999;display:none;flex-direction:column}
+.full-hdr{background:linear-gradient(135deg,#0f172a,#b91c1c);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px}
+.full-body{padding:14px;overflow-y:auto;flex:1;font-size:13px}
 .tl-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.04)}
-.so-chip{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f1f5f9;padding:6px 10px;border-radius:8px;margin-top:6px;font-weight:600}
-.btn-xs{border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer}
+.so-chip{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f1f5f9;padding:7px 10px;border-radius:8px;margin-top:6px;font-weight:600}
+.btn-xs{border:none;border-radius:6px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer}
 .btn-swap{background:#dbeafe;color:#1d4ed8}.btn-del{background:#fee2e2;color:#b91c1c}.btn-add{background:#dc2626;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer}
 .sync-pill{font-size:11px;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:700}
+.about-box{background:#fff;border:1px solid #e2e8f0;border-top:4px solid #dc2626;border-radius:14px;padding:14px;margin:14px 12px 24px;font-size:12.5px;line-height:1.55;color:#334155}
+body.mt-dark{background:#0b1120!important;color:#e2e8f0!important}
+body.mt-dark .card,body.mt-dark .kpi,body.mt-dark .tl-card,body.mt-dark .about-box,body.mt-dark .full-modal,body.mt-dark .full-body,body.mt-dark #hambPanel{background:#111827!important;color:#f1f5f9!important;border-color:#1f2937!important}
+body.mt-dark .so-chip,body.mt-dark .hamb-item{background:#1e293b!important;color:#f8fafc!important;border-color:#334155!important}
+body.mt-dark input,body.mt-dark select,body.mt-dark textarea{background:#1e293b!important;color:#f8fafc!important;border-color:#334155!important}
 </style>
 
 </head>
@@ -379,20 +388,44 @@ async function exportXLSX(share) {
 renderAll();
 </script>
 
-<div id="mgrModal" class="mgr-modal">
-  <div class="mgr-box">
-    <div class="mgr-hdr">
-      <span>👔 Manager Team Control <span id="syncPill" class="sync-pill">☁️ Ready</span></span>
-      <button type="button" onclick="closeMgr()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer">✕</button>
+
+<div id="hambDrawer" onclick="if(event.target.id==='hambDrawer')toggleHamb(false)">
+  <div id="hambPanel">
+    <div class="hamb-hdr"><span>☰ Menu</span><button type="button" onclick="toggleHamb(false)" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer">✕</button></div>
+    <div style="padding:14px;flex:1">
+      <button type="button" class="hamb-item" onclick="toggleHamb(false);openHOD()"><span>👔 Head Of Department</span><span>→</span></button>
+      <button type="button" class="hamb-item" onclick="toggleTheme()"><span>🌓 Theme Mode</span><span id="themeLbl">Light</span></button>
+      <button type="button" class="hamb-item" onclick="toggleHamb(false);openAbout()"><span>ℹ️ About Us</span><span>→</span></button>
     </div>
-    <div class="mgr-body" id="mgrBody"></div>
   </div>
+</div>
+
+<div id="mgrModal" class="full-modal">
+  <div class="full-hdr">
+    <span>👔 Head Of Department <span id="syncPill" class="sync-pill">☁️ Ready</span></span>
+    <button type="button" onclick="closeHOD()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer">✕</button>
+  </div>
+  <div class="full-body" id="mgrBody"></div>
+</div>
+
+<div id="aboutModal" class="full-modal">
+  <div class="full-hdr">
+    <span>ℹ️ About Us — Munjani Toyota</span>
+    <button type="button" onclick="document.getElementById('aboutModal').style.display='none'" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer">✕</button>
+  </div>
+  <div class="full-body" id="aboutBody"></div>
+</div>
+
+<div id="mtAboutFooter" class="about-box">
+  <div style="font-weight:800;font-size:14px;color:#dc2626;margin-bottom:4px">🏢 About Us — Main Branch : Munjani Toyota</div>
+  <div><b>Address:</b> F2, Munjani House, Jivan Jyot Theatre Compound, near Agrawal Eye Hospital, Shiv Nagar, Satyanagar Society, Udhana, Surat, Gujarat 394210</div>
+  <div style="margin-top:4px"><b>Phone:</b> <a href="tel:08879440645" style="color:#dc2626;font-weight:700;text-decoration:none">088794 40645</a></div>
 </div>
 
 
 <script id="mtMgrJs">
 const MT_CLOUD = "https://munjani-toyota-3004c-default-rtdb.asia-southeast1.firebasedatabase.app/munjani_teams.json";
-const MGR_PIN = "2026";
+const HOD_PIN = "2026";
 const DEFAULT_TEAMS = {
   tls: [
     { id:"tl_hadeep", name:"HADEEP SAINI", branch:"Amit Nagar - Vadodara", sos:["DHUMIL PARIKH","SAURABH MISHRA","JASH SHAH","PARESH RANA","POOJA SHEVANE","DEEPAK RAWAL"] },
@@ -400,7 +433,16 @@ const DEFAULT_TEAMS = {
   ]
 };
 let mtTeams = JSON.parse(localStorage.getItem("mt_teams_v1") || "null") || JSON.parse(JSON.stringify(DEFAULT_TEAMS));
+let hodBranchFilter = "ALL";
 
+function applyTheme(mode){
+  document.body.classList.toggle("mt-dark", mode === "dark");
+  localStorage.setItem("mt_theme", mode);
+  const lbl = document.getElementById("themeLbl");
+  if(lbl) lbl.textContent = mode === "dark" ? "🌙 Dark" : "☀️ Light";
+}
+function toggleTheme(){ applyTheme(document.body.classList.contains("mt-dark") ? "light" : "dark"); }
+function toggleHamb(show){ document.getElementById("hambDrawer").style.display = show ? "block" : "none"; }
 function setSyncStatus(txt, bg="#dcfce7", fg="#166534"){
   const p = document.getElementById("syncPill");
   if(p){ p.textContent = txt; p.style.background = bg; p.style.color = fg; }
@@ -411,11 +453,8 @@ async function syncTeamsFromCloud(){
     const r = await fetch(MT_CLOUD + "?t=" + Date.now());
     const d = await r.json();
     if(d && Array.isArray(d.tls) && d.tls.length){
-      mtTeams = d;
-      localStorage.setItem("mt_teams_v1", JSON.stringify(mtTeams));
-    } else {
-      await pushTeamsToCloud();
-    }
+      mtTeams = d; localStorage.setItem("mt_teams_v1", JSON.stringify(mtTeams));
+    } else { await pushTeamsToCloud(); }
     setSyncStatus("☁️ Live Synced");
   }catch(e){ setSyncStatus("Offline Cache", "#fee2e2", "#991b1b"); }
   populateTLAndSO();
@@ -434,38 +473,44 @@ function getBranchesList(){
   const bSel = document.querySelector("select option[value*='Vadodara'], select option[value*='Surat']")?.parentElement;
   return bSel ? Array.from(bSel.options).map(o=>o.value) : ["Amit Nagar - Vadodara","Block No-49, Tadkuva, Vyara","Bodeli - Chhota Udaipur","Piplod - Surat","Rajpipla - Narmada","Sevasi - Vadodara","Udhana Sachin Road - Surat","Varachha Main Road - Surat"];
 }
-function ensureTeamSelectors(){
+function ensureHeaderAndSelectors(){
   const soInp = document.getElementById("soName");
-  if(!soInp || document.getElementById("tlSelect")) return;
-  const wrap = document.createElement("div");
-  wrap.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;width:100%";
-  wrap.innerHTML = `<select id="tlSelect" onchange="onTLChange()" style="padding:9px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px"></select><select id="soSelect" onchange="onSOChange()" style="padding:9px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px"></select>`;
-  soInp.parentElement.insertAdjacentElement("afterend", wrap);
-  const hdrBtns = document.querySelector("button[onclick*='logout'], .logout-btn") || document.querySelector("header button");
-  if(hdrBtns && !document.getElementById("openMgrBtn")){
-    const mb = document.createElement("button");
-    mb.id="openMgrBtn"; mb.type="button"; mb.className="mgr-btn"; mb.textContent="👔 Manager";
-    mb.onclick = openMgr;
-    hdrBtns.parentElement.insertBefore(mb, hdrBtns);
+  if(soInp && !document.getElementById("tlSelect")){
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;width:100%";
+    wrap.innerHTML = `<select id="tlSelect" onchange="onTLChange()" style="padding:9px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px"></select><select id="soSelect" onchange="onSOChange()" style="padding:9px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px"></select>`;
+    soInp.parentElement.insertAdjacentElement("afterend", wrap);
+  }
+  const logoutBtn = document.querySelector("button[onclick*='logout'], .logout-btn") || document.querySelector("header button");
+  if(logoutBtn && !document.getElementById("hambBtn")){
+    const hb = document.createElement("button");
+    hb.id="hambBtn"; hb.type="button"; hb.className="hamb-btn"; hb.textContent="☰";
+    hb.onclick = () => toggleHamb(true);
+    logoutBtn.parentElement.appendChild(hb);
   }
 }
 function populateTLAndSO(){
-  ensureTeamSelectors();
-  const tlSel = document.getElementById("tlSelect"), soSel = document.getElementById("soSelect");
+  ensureHeaderAndSelectors();
+  const tlSel = document.getElementById("tlSelect"), soSel = document.getElementById("soSelect"), soInp = document.getElementById("soName");
   if(!tlSel || !soSel) return;
   const bSel = document.querySelector("select option[value*='Vadodara']")?.parentElement;
   const curB = bSel ? bSel.value : "";
-  const matched = mtTeams.tls.filter(t=>t.branch===curB);
-  const list = matched.length ? matched : mtTeams.tls;
+  const list = mtTeams.tls.filter(t=>t.branch===curB);
   const prevTL = tlSel.value;
+  if(!list.length){
+    tlSel.innerHTML = `<option value="">No TL in this branch</option>`;
+    soSel.innerHTML = `<option value="__custom__">Type SO Name manually</option>`;
+    soInp.style.display="";
+    return;
+  }
   tlSel.innerHTML = list.map(t=>`<option value="${t.id}">TL: ${t.name}</option>`).join("");
   if(list.some(t=>t.id===prevTL)) tlSel.value = prevTL;
   onTLChange();
 }
 function onTLChange(){
   const tlSel = document.getElementById("tlSelect"), soSel = document.getElementById("soSelect"), soInp = document.getElementById("soName");
-  const tl = mtTeams.tls.find(t=>t.id===tlSel.value) || mtTeams.tls[0];
-  if(!tl) return;
+  const tl = mtTeams.tls.find(t=>t.id===tlSel.value);
+  if(!tl){ soSel.innerHTML = `<option value="__custom__">Type SO Name manually</option>`; soInp.style.display=""; return; }
   const prevSO = soSel.value;
   soSel.innerHTML = tl.sos.map(s=>`<option value="${s}">${s}</option>`).join("") + `<option value="__custom__">+ Other SO</option>`;
   if(tl.sos.includes(prevSO)) soSel.value = prevSO;
@@ -476,16 +521,32 @@ function onSOChange(){
   if(soSel.value === "__custom__"){ soInp.style.display=""; soInp.value=""; soInp.focus(); }
   else { soInp.value = soSel.value; }
 }
-function openMgr(){
-  const pin = prompt("Enter Manager PIN (Default: 2026):");
-  if(pin !== MGR_PIN){ if(pin!==null) alert("Wrong PIN!"); return; }
+function openHOD(){
+  const pin = prompt("Enter Head Of Department PIN (Default: 2026):");
+  if(pin !== HOD_PIN){ if(pin!==null) alert("Wrong PIN!"); return; }
   document.getElementById("mgrModal").style.display = "flex";
   renderMgrPanel();
 }
-function closeMgr(){ document.getElementById("mgrModal").style.display = "none"; }
+function closeHOD(){ document.getElementById("mgrModal").style.display = "none"; }
+function openAbout(){
+  const branches = getBranchesList().map(b=>`<li>${b}</li>`).join("");
+  document.getElementById("aboutBody").innerHTML = `
+    <div class="tl-card" style="border-left:4px solid #dc2626">
+      <div style="font-weight:800;font-size:15px;color:#dc2626;margin-bottom:6px">Main Branch : Munjani Toyota</div>
+      <div style="line-height:1.6"><b>Address:</b><br>F2, Munjani House, Jivan Jyot Theatre Compound, near Agrawal Eye Hospital, Shiv Nagar, Satyanagar Society, Udhana, Surat, Gujarat 394210</div>
+      <div style="margin-top:8px"><b>Phone:</b> <a href="tel:08879440645" style="color:#dc2626;font-weight:700;text-decoration:none">088794 40645</a></div>
+    </div>
+    <div class="tl-card">
+      <div style="font-weight:700;margin-bottom:6px">Our Gujarat Branches (${getBranchesList().length})</div>
+      <ul style="padding-left:18px;margin:0;line-height:1.7">${branches}</ul>
+    </div>`;
+  document.getElementById("aboutModal").style.display = "flex";
+}
 function renderMgrPanel(){
   const branches = getBranchesList();
   const bOpts = branches.map(b=>`<option value="${b}">${b}</option>`).join("");
+  const fOpts = `<option value="ALL">All Branches (${mtTeams.tls.length} TLs)</option>` + branches.map(b=>`<option value="${b}" ${b===hodBranchFilter?'selected':''}>${b}</option>`).join("");
+  const shown = hodBranchFilter==="ALL" ? mtTeams.tls.map((t,i)=>({t,i})) : mtTeams.tls.map((t,i)=>({t,i})).filter(x=>x.t.branch===hodBranchFilter);
   let html = `
     <div class="tl-card" style="border-left:4px solid #dc2626">
       <div style="font-weight:700;margin-bottom:8px">+ Add New Team Leader (TL)</div>
@@ -495,15 +556,16 @@ function renderMgrPanel(){
         <button type="button" class="btn-add" onclick="addTL()">+ Add TL</button>
       </div>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <b>City / Branch Teams (${mtTeams.tls.length} TLs)</b>
-      <button type="button" class="btn-xs btn-swap" onclick="syncTeamsFromCloud()">↻ Refresh Cloud</button>
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+      <select onchange="hodBranchFilter=this.value;renderMgrPanel()" style="flex:1;padding:7px 9px;border-radius:8px;border:1px solid #cbd5e1;font-weight:700">${fOpts}</select>
+      <button type="button" class="btn-xs btn-swap" style="padding:7px 10px" onclick="syncTeamsFromCloud()">↻ Sync Cloud</button>
     </div>`;
-  mtTeams.tls.forEach((tl, ti) => {
+  if(!shown.length) html += `<div class="tl-card" style="text-align:center;color:#64748b">No Team Leaders in this branch yet. Add a TL above!</div>`;
+  shown.forEach(({t:tl, i:ti}) => {
     const tlBOpts = branches.map(b=>`<option value="${b}" ${b===tl.branch?'selected':''}>${b}</option>`).join("");
     html += `<div class="tl-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-        <b style="color:#b91c1c;font-size:14px">👤 TL - ${tl.name} (${tl.sos.length})</b>
+        <b style="color:#dc2626;font-size:14px">👤 TL - ${tl.name} (${tl.sos.length})</b>
         <div style="display:flex;gap:6px;align-items:center">
           <select onchange="moveTLBranch(${ti},this.value)" style="padding:4px 6px;border-radius:6px;border:1px solid #cbd5e1;font-size:11.5px">${tlBOpts}</select>
           <button type="button" class="btn-xs btn-del" onclick="delTL(${ti})">🗑</button>
@@ -531,21 +593,10 @@ function addTL(){
   mtTeams.tls.push({ id:"tl_"+Date.now(), name:n, branch:b, sos:[] });
   pushTeamsToCloud(); renderMgrPanel();
 }
-function delTL(ti){
-  if(!confirm("Delete TL " + mtTeams.tls[ti].name + "?")) return;
-  mtTeams.tls.splice(ti,1); pushTeamsToCloud(); renderMgrPanel();
-}
+function delTL(ti){ if(!confirm("Delete TL "+mtTeams.tls[ti].name+"?")) return; mtTeams.tls.splice(ti,1); pushTeamsToCloud(); renderMgrPanel(); }
 function moveTLBranch(ti, branch){ mtTeams.tls[ti].branch = branch; pushTeamsToCloud(); }
-function addSO(ti){
-  const inp = document.getElementById("addSo_"+ti);
-  const n = inp.value.trim().toUpperCase();
-  if(!n) return;
-  mtTeams.tls[ti].sos.push(n); inp.value=""; pushTeamsToCloud(); renderMgrPanel();
-}
-function delSO(ti, si){
-  if(!confirm("Remove " + mtTeams.tls[ti].sos[si] + "?")) return;
-  mtTeams.tls[ti].sos.splice(si,1); pushTeamsToCloud(); renderMgrPanel();
-}
+function addSO(ti){ const inp = document.getElementById("addSo_"+ti); const n = inp.value.trim().toUpperCase(); if(!n) return; mtTeams.tls[ti].sos.push(n); inp.value=""; pushTeamsToCloud(); renderMgrPanel(); }
+function delSO(ti, si){ if(!confirm("Remove "+mtTeams.tls[ti].sos[si]+"?")) return; mtTeams.tls[ti].sos.splice(si,1); pushTeamsToCloud(); renderMgrPanel(); }
 function swapSO(ti, si){
   const soName = mtTeams.tls[ti].sos[si];
   const others = mtTeams.tls.map((t,idx)=>({idx, label:`${idx+1}. TL ${t.name} (${t.branch})`})).filter(x=>x.idx!==ti);
@@ -553,12 +604,12 @@ function swapSO(ti, si){
   const pick = prompt(`Move ${soName} to which TL? Enter number:\n` + others.map(o=>o.label).join("\n"));
   const targetIdx = parseInt(pick,10) - 1;
   if(isNaN(targetIdx) || !mtTeams.tls[targetIdx] || targetIdx===ti) return;
-  mtTeams.tls[ti].sos.splice(si,1);
-  mtTeams.tls[targetIdx].sos.push(soName);
+  mtTeams.tls[ti].sos.splice(si,1); mtTeams.tls[targetIdx].sos.push(soName);
   pushTeamsToCloud(); renderMgrPanel();
 }
 window.addEventListener("DOMContentLoaded", () => {
-  ensureTeamSelectors();
+  applyTheme(localStorage.getItem("mt_theme") || "light");
+  ensureHeaderAndSelectors();
   populateTLAndSO();
   const bSel = document.querySelector("select option[value*='Vadodara']")?.parentElement;
   if(bSel) bSel.addEventListener("change", populateTLAndSO);
