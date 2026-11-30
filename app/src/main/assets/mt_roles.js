@@ -60,7 +60,7 @@ function populateTLAndSO(){
   const s0=JSON.parse(localStorage.getItem("mt_session_v2")||"null"); if(s0&&s0.role==="SO")return;
   const tlSel=document.getElementById("tlSelect"), soSel=document.getElementById("soSelect"); if(!tlSel||!soSel)return;
   const bSel=document.querySelector("select option[value*='Vadodara']")?.parentElement;
-  const list=mtData.tls.filter(t=>t.branch===(bSel?bSel.value:""));
+  const list=mtData.tls.filter(t=>(t.branch||"").trim()===(bSel?bSel.value.trim():""));
   if(!list.length){ tlSel.innerHTML='<option value="">No TL in branch</option>'; soSel.innerHTML='<option value="__custom__">Type SO manually</option>'; return; }
   tlSel.innerHTML=list.map(t=>`<option value="${t.id}">TL: ${t.name}</option>`).join("");
   tlSel.onchange=onTLChange; soSel.onchange=onSOChange; onTLChange();
@@ -76,7 +76,16 @@ function wireUI(){
   }
   const lb=document.querySelector("button[onclick*='logout'], .logout-btn")||document.querySelector("header button");
   if(lb && !lb.dataset.wired){ lb.dataset.wired="1"; lb.addEventListener("click",()=>{localStorage.removeItem("mt_session_v2");closeHOD();document.getElementById("soAuthOverlay").style.display="flex";}); }
-  if(lb && !document.getElementById("hambBtn")){ const hb=document.createElement("button"); hb.id="hambBtn"; hb.type="button"; hb.className="hamb-btn"; hb.textContent="☰"; hb.onclick=()=>toggleHamb(true); lb.parentElement.appendChild(hb); }
+  if(lb && !document.getElementById("hambBtn")){
+    const grp=document.createElement("div");
+    grp.style.cssText="display:flex;align-items:center;gap:8px;margin-left:auto";
+    lb.parentElement.appendChild(grp);
+    grp.appendChild(lb);
+    const hb=document.createElement("button");
+    hb.id="hambBtn"; hb.type="button"; hb.className="hamb-btn"; hb.textContent="☰";
+    hb.onclick=()=>toggleHamb(true);
+    grp.appendChild(hb);
+  }
   document.querySelectorAll("button").forEach(btn=>{
     if(/Save Field Visit/i.test(btn.textContent) && !btn.dataset.vHook){
       btn.dataset.vHook="1";
