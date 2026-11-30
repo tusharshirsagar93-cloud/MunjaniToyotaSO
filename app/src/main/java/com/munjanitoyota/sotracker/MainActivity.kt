@@ -1,45 +1,96 @@
 package com.munjanitoyota.sotracker
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
+import android.util.Base64
 import android.webkit.*
+import android.widget.Toast
 import androidx.core.content.FileProvider
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
-    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var photoFile: File? = null
     private var cameraUri: Uri? = null
+
+    inner class CamBridge {
+        @JavascriptInterface
+        fun openCamera() {
+            runOnUiThread { launchCamera() }
+        }
+    }
+
+    private fun launchCamera() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.CAMERA), 1002)
+            return
+        }
+        try {
+            val f = File(cacheDir, "visit_${System.currentTimeMillis()}.jpg")
+            photoFile = f
+            cameraUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", f)
+            val cam = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, cameraUri)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivityForResult(cam, 1001)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Camera error: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(req: Int, perms: Array<out String>, res: IntArray) {
+        if (req == 1002 && res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED) {
+            launchCamera()
+        }
+        super.onRequestPermissionsResult(req, perms, res)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.CAMERA), 1002)
-        }
         webView = WebView(this)
         setContentView(webView)
-        webView.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = true; allowContentAccess = true }
-        webView.webViewClient = WebViewClient()
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onPermissionRequest(r: PermissionRequest) { runOnUiThread { r.grant(r.resources) } }
-            override fun onShowFileChooser(vw: WebView?, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
-                fileCallback?.onReceiveValue(null); fileCallback = cb
-                val f = File(cacheDir, "visit_${System.currentTimeMillis()}.jpg")
-                cameraUri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", f)
-                val cam = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply { putExtra(MediaStore.EXTRA_OUTPUT, cameraUri); addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
-                startActivityForResult(cam, 1001); return true
-            }
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = true
+            allowContentAccess = true
         }
+        webView.addJavascriptInterface(CamBridge(), "AndroidCam")
+        webView.webViewClient = WebViewClient()
+        webView.webChromeClient = WebChromeClient()
         webView.loadUrl("file:///android_asset/index.html")
     }
+
     override fun onActivityResult(req: Int, resCode: Int, data: Intent?) {
-        if (req == 1001) { fileCallback?.onReceiveValue(if (resCode == RESULT_OK && cameraUri != null) arrayOf(cameraUri!!) else null); fileCallback = null }
+        if (req == 1001 && resCode == RESULT_OK) {
+            val f = photoFile
+            if (f != null && f.exists()) {
+                val bmp = BitmapFactory.decodeFile(f.absolutePath)
+                if (bmp != null) {
+                    val sc = minOf(1f, 900f / bmp.width)
+                    val scaled = Bitmap.createScaledBitmap(bmp, (bmp.width * sc).toInt(), (bmp.height * sc).toInt(), true)
+                    val out = ByteArrayOutputStream()
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 78, out)
+                    val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                    webView.evaluateJavascript("window.onNativePhoto('data:image/jpeg;base64,$b64')", null)
+                }
+            }
+        }
         super.onActivityResult(req, resCode, data)
     }
-    override fun onBackPressed() { if (webView.canGoBack()) webView.goBack() else super.onBackPressed() }
+
+    override fun onBackPressed() {
+        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
 }

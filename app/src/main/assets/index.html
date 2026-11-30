@@ -130,7 +130,7 @@
       <div><label>Remarks</label><input id="vNote" placeholder="Key feedback"></div>
     </div>
     <label>Customer Photo Proof (Auto Date-Time Watermark)</label>
-    <div class="cam-row"><label class="cam-btn" style="flex:1">📷 Take Customer Photo<input type="file" accept="image/*" capture="environment" hidden onchange="handlePhoto(this)"></label></div>
+    <div class="cam-row"><button type="button" class="cam-btn" style="width:100%" onclick="takePhoto()">📷 Take Photo</button></div>
     <img id="vPhotoPreview" class="thumb" style="display:none" onclick="openLB(this.src)">
     <button class="btn" onclick="addVisit()">+ Save Field Visit</button>
   </div>
@@ -227,6 +227,29 @@ function sw(i) {
 }
 function openLB(src) { document.getElementById("lbImg").src = src; document.getElementById("lightbox").style.display = "flex"; }
 
+function takePhoto() {
+  if (window.AndroidCam && window.AndroidCam.openCamera) {
+    window.AndroidCam.openCamera();
+  } else {
+    alert("Camera bridge ready in Android APK");
+  }
+}
+window.onNativePhoto = function(dataUrl) {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(0, c.height - 42, c.width, 42);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 14px sans-serif";
+    const stamp = "Munjani Toyota | " + document.getElementById("soName").value + " | " + new Date().toLocaleString();
+    ctx.fillText(stamp, 10, c.height - 16);
+    curPhoto = c.toDataURL("image/jpeg", 0.78);
+    const pv = document.getElementById("vPhotoPreview"); pv.src = curPhoto; pv.style.display = "block";
+  };
+  img.src = dataUrl;
+};
 function handlePhoto(inp) {
   const f = inp.files[0]; if (!f) return;
   const r = new FileReader();
