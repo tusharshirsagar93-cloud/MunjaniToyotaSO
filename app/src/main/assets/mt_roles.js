@@ -1,3 +1,23 @@
+
+function showDlg(title, fields, onOk){
+  let d = document.getElementById("mtDlg");
+  if(!d){
+    d = document.createElement("div"); d.id="mtDlg";
+    d.style.cssText="position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;font-family:system-ui,sans-serif";
+    document.body.appendChild(d);
+  }
+  const fHtml = fields.map((f,i)=> f.type==="select"
+    ? `<label style="display:block;font-size:12px;font-weight:700;margin:6px 0 3px">${f.label}</label><select id="df_${i}" style="width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:14px">${f.opts.map(o=>`<option value="${o.v}">${o.t}</option>`).join("")}</select>`
+    : `<label style="display:block;font-size:12px;font-weight:700;margin:6px 0 3px">${f.label}</label><input id="df_${i}" type="${f.type||'text'}" value="${f.val||''}" placeholder="${f.ph||''}" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:14px">`).join("");
+  d.innerHTML = `<div style="width:100%;max-width:340px;background:#fff;color:#0f172a;border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.4)"><div style="font-weight:800;font-size:16px;margin-bottom:8px;color:#b91c1c">${title}</div>${fHtml}<div id="dlgErr" style="color:#dc2626;font-size:12px;font-weight:700;margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:12px"><button type="button" id="dlgCancel" style="flex:1;padding:10px;border-radius:9px;border:1px solid #cbd5e1;background:#f1f5f9;font-weight:700">Cancel</button><button type="button" id="dlgOk" style="flex:1;padding:10px;border-radius:9px;border:none;background:#dc2626;color:#fff;font-weight:800">Confirm →</button></div></div>`;
+  d.style.display="flex";
+  document.getElementById("dlgCancel").onclick = ()=> d.style.display="none";
+  document.getElementById("dlgOk").onclick = ()=> {
+    const vals = fields.map((_,i)=>document.getElementById("df_"+i).value.trim());
+    if(onOk(vals, msg => document.getElementById("dlgErr").textContent=msg) !== false) d.style.display="none";
+  };
+}
+
 const MT_BASE = "https://munjani-toyota-3004c-default-rtdb.asia-southeast1.firebasedatabase.app/munjani_teams";
 const HOD_PIN = "2026";
 const normSO = s => typeof s === "string" ? {name:s, user:"", pass:""} : {name:s.name||"", user:s.user||"", pass:s.pass||""};
@@ -180,12 +200,13 @@ function applySession(){
 }
 function openHOD(){
   hideOldLogin();
-  const pin = prompt("Enter Head Of Department PIN (Default: 2026):");
-  if(pin !== HOD_PIN){ if(pin!==null) alert("Wrong PIN!"); return; }
-  const s = {role:"HOD", name:"Head Of Department", perms:{allBranches:true,editTeams:true,exportExcel:true,manageLogins:true}};
-  localStorage.setItem("mt_session_v2", JSON.stringify(s));
-  document.getElementById("soAuthOverlay").style.display="none";
-  openRolePanel(s);
+  showDlg("👔 Head Of Department Login", [{label:"Enter HOD PIN", type:"password", ph:"Default: 2026"}], (vals, err) => {
+    if(vals[0] !== HOD_PIN){ err("Wrong PIN! Try 2026"); return false; }
+    const s = {role:"HOD", name:"Head Of Department", perms:{allBranches:true,editTeams:true,exportExcel:true,manageLogins:true}};
+    localStorage.setItem("mt_session_v2", JSON.stringify(s));
+    document.getElementById("soAuthOverlay").style.display="none";
+    openRolePanel(s);
+  });
 }
 function openRolePanel(sess){ window._curPanelSess = sess; document.getElementById("mgrModal").style.display="flex"; renderPanel(); }
 function closeHOD(){ document.getElementById("mgrModal").style.display="none"; }
@@ -261,7 +282,7 @@ function renderPanel(){
 function addTL(){ const n=document.getElementById("newTlName").value.trim().toUpperCase(), b=document.getElementById("newTlBranch").value; if(!n)return; mtData.tls.push({id:"tl_"+Date.now(),name:n,branch:b,user:"",pass:"",sos:[]}); pushTeamsCloud(); renderPanel(); }
 function addSO(ti){ const n=document.getElementById("addSo_"+ti).value.trim().toUpperCase(), u=document.getElementById("addSoU_"+ti).value.trim(), p=document.getElementById("addSoP_"+ti).value.trim(); if(!n)return; mtData.tls[ti].sos.push({name:n,user:u,pass:p}); pushTeamsCloud(); renderPanel(); }
 function addManager(){ const n=document.getElementById("mName").value.trim().toUpperCase(), u=document.getElementById("mUser").value.trim(), p=document.getElementById("mPass").value.trim(), b=document.getElementById("mBranch").value; if(!n||!u||!p)return; mtData.managers.push({name:n,user:u,pass:p,branch:b,perms:{allBranches:false,editTeams:true,exportExcel:true,manageLogins:true}}); pushTeamsCloud(); renderPanel(); }
-function editTLLogin(ti){ const t=mtData.tls[ti]; const u=prompt(`Username for TL ${t.name}:`,t.user||""); if(u===null)return; const p=prompt(`Password for TL ${t.name}:`,t.pass||""); if(p===null)return; t.user=u.trim(); t.pass=p.trim(); pushTeamsCloud(); renderPanel(); }
-function editSOLogin(ti,si){ const s=mtData.tls[ti].sos[si]; const u=prompt(`Username for ${s.name}:`,s.user||""); if(u===null)return; const p=prompt(`Password for ${s.name}:`,s.pass||""); if(p===null)return; s.user=u.trim(); s.pass=p.trim(); pushTeamsCloud(); renderPanel(); }
-function swapSO(ti,si){ const so=mtData.tls[ti].sos[si]; const others=mtData.tls.map((t,i)=>({i,l:`${i+1}. TL ${t.name} (${t.branch})`})).filter(x=>x.i!==ti); if(!others.length){alert("Add another TL first!");return;} const pick=prompt(`Move ${so.name} to which TL? Enter number:\n`+others.map(o=>o.l).join("\n")); const idx=parseInt(pick,10)-1; if(isNaN(idx)||!mtData.tls[idx]||idx===ti)return; mtData.tls[ti].sos.splice(si,1); mtData.tls[idx].sos.push(so); pushTeamsCloud(); renderPanel(); }
+function editTLLogin(ti){ const t=mtData.tls[ti]; showDlg("🔑 TL Login: "+t.name, [{label:"Username",val:t.user||""},{label:"Password",val:t.pass||""}], v=>{ t.user=v[0]; t.pass=v[1]; pushTeamsCloud(); renderPanel(); }); }
+function editSOLogin(ti,si){ const s=mtData.tls[ti].sos[si]; showDlg("🔑 SO Login: "+s.name, [{label:"Username",val:s.user||""},{label:"Password",val:s.pass||""}], v=>{ s.user=v[0]; s.pass=v[1]; pushTeamsCloud(); renderPanel(); }); }
+function swapSO(ti,si){ const so=mtData.tls[ti].sos[si]; const opts=mtData.tls.map((t,i)=>({v:String(i),t:`TL ${t.name} (${t.branch})`})).filter((_,i)=>i!==ti); if(!opts.length){ showDlg("Notice",[{label:"Add another TL first!",val:"OK"}],()=>{}); return; } showDlg("⇄ Move "+so.name, [{label:"Select New Team Leader",type:"select",opts}], v=>{ const idx=parseInt(v[0],10); mtData.tls[ti].sos.splice(si,1); mtData.tls[idx].sos.push(so); pushTeamsCloud(); renderPanel(); }); }
 window.addEventListener("DOMContentLoaded", () => { applyTheme(localStorage.getItem("mt_theme") || "light"); applySession(); syncAllCloud(); });
