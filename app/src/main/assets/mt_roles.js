@@ -118,7 +118,22 @@ async function doRoleLogin(){
   }
   err.textContent = "Invalid Username or Password!";
 }
+
+function hideOldLogin(){
+  document.querySelectorAll("div,section").forEach(el => {
+    if(el.id === "soAuthOverlay" || el.id === "mgrModal" || el.id === "aboutModal" || el.id === "hambDrawer") return;
+    if(el.querySelector && el.querySelector("input[value='SO_Munjani'], #loginUser, #loginPass") && el.offsetHeight > 300){
+      el.style.setProperty("display","none","important");
+    }
+  });
+  ["app","mainApp","dashboard","mainContent"].forEach(id => {
+    const m = document.getElementById(id);
+    if(m) m.style.setProperty("display","block","important");
+  });
+}
+
 function applySession(){
+  hideOldLogin();
   wireUI();
   const sess = JSON.parse(localStorage.getItem("mt_session_v2") || "null");
   const ov = document.getElementById("soAuthOverlay");
@@ -140,6 +155,7 @@ function applySession(){
   }
 }
 function openHOD(){
+  hideOldLogin();
   const pin = prompt("Enter Head Of Department PIN (Default: 2026):");
   if(pin !== HOD_PIN){ if(pin!==null) alert("Wrong PIN!"); return; }
   const s = {role:"HOD", name:"Head Of Department", perms:{allBranches:true,editTeams:true,exportExcel:true,manageLogins:true}};
