@@ -149,9 +149,9 @@ function applySession(){
     if(tlSel){ tlSel.innerHTML=`<option value="${tlN}">TL: ${tlN}</option>`; tlSel.disabled=true; }
     if(soSel){ soSel.innerHTML=`<option value="${soN}">${soN}</option>`; soSel.disabled=true; }
     if(soInp){ soInp.value=soN; soInp.readOnly=true; }
-  } else if(sess.role === "TL" || sess.role === "MANAGER"){
-    if(bSel){ bSel.value=sess.branch||bSel.value; bSel.disabled=(sess.role==="TL" || !sess.perms?.allBranches); }
-    openRolePanel(sess);
+  } else {
+    if(bSel){ if(sess.branch) bSel.value=sess.branch; bSel.disabled=(sess.role==="TL"); }
+    populateTLAndSO();
   }
 }
 function openHOD(){
@@ -185,15 +185,15 @@ function exportVisitsExcel(sess){
   const esc = s => String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
   let tbl = `<table border="1"><tr><th>Date</th><th>Branch</th><th>TL</th><th>SO</th><th>Customer</th><th>Mobile</th><th>Area</th><th>Model</th><th>Outcome</th><th>Remarks</th></tr>`;
   rows.forEach(r => tbl += `<tr><td>${esc(r.date)}</td><td>${esc(r.branch)}</td><td>${esc(r.tl)}</td><td>${esc(r.so)}</td><td>${esc(r.cust)}</td><td>${esc(r.mobile)}</td><td>${esc(r.area)}</td><td>${esc(r.model)}</td><td>${esc(r.outcome)}</td><td>${esc(r.remarks)}</td></tr>`);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\ufeff"+tbl+"</table>"], {type:"application/vnd.ms-excel"}));
-  a.download = `MunjaniToyota_${sess.role}_${new Date().toISOString().slice(0,10)}.xls`; a.click();
+  const fn=`MunjaniToyota_${sess.role}_${new Date().toISOString().slice(0,10)}.xls`, full=tbl+"</table>";
+  if(window.AndroidShare&&window.AndroidShare.shareExcel){ window.AndroidShare.shareExcel(fn, full); return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["\ufeff"+full],{type:"application/vnd.ms-excel"})); a.download=fn; a.click();
 }
 function sendVisitsWhatsApp(sess){
   const rows = getFilteredVisits(sess);
   const td = rows.filter(r=>/Test Drive/i.test(r.outcome)).length, hot = rows.filter(r=>/Hot|Booked/i.test(r.outcome)).length;
   const lines = rows.slice(0,15).map((r,i)=>`${i+1}. ${r.so} | ${r.cust} (${r.model}) - ${r.outcome}`).join("\n");
-  window.open("https://wa.me/?text=" + encodeURIComponent(`*Munjani Toyota ${sess.role} Report*\nVisits: ${rows.length} | Test Drives: ${td} | Hot/Booked: ${hot}\n\n${lines||"No visits yet"}`), "_blank");
+  window.location.href = "https://wa.me/?text=" + encodeURIComponent(`*Munjani Toyota ${sess.role} Report*\nVisits: ${rows.length} | Test Drives: ${td} | Hot/Booked: ${hot}\n\n${lines||"No visits yet"}`);
 }
 function renderPanel(){
   const sess = window._curPanelSess || JSON.parse(localStorage.getItem("mt_session_v2") || '{"role":"HOD","perms":{"allBranches":true,"editTeams":true,"exportExcel":true,"manageLogins":true}}');

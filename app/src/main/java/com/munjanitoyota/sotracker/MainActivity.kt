@@ -56,6 +56,26 @@ class MainActivity : Activity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
+    
+    inner class ShareBridge {
+        @JavascriptInterface
+        fun shareExcel(filename: String, content: String) {
+            runOnUiThread {
+                try {
+                    val f = File(cacheDir, filename)
+                    f.writeText("\ufeff" + content, Charsets.UTF_8)
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", f)
+                    val it = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/vnd.ms-excel"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(it, "Share / Save Excel Report"))
+                } catch (e: Exception) { e.printStackTrace() }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         webView = WebView(this)
@@ -67,7 +87,17 @@ class MainActivity : Activity() {
             allowContentAccess = true
         }
         webView.addJavascriptInterface(CamBridge(), "AndroidCam")
-        webView.webViewClient = WebViewClient()
+        webView.addJavascriptInterface(ShareBridge(), "AndroidShare")
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, req: WebResourceRequest?): Boolean {
+                val u = req?.url?.toString() ?: return false
+                if (u.startsWith("https://wa.me") || u.startsWith("whatsapp:") || u.startsWith("tel:") || u.startsWith("mailto:")) {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: Exception) {}
+                    return true
+                }
+                return false
+            }
+        }
         webView.webChromeClient = WebChromeClient()
         webView.loadUrl("file:///android_asset/index.html")
     }
