@@ -6,11 +6,13 @@ const DEFAULT_TEAMS = {
     { id:"tl_hadeep", name:"HADEEP SAINI", branch:"Amit Nagar - Vadodara", user:"", pass:"", sos:["DHUMIL PARIKH","SAURABH MISHRA","JASH SHAH","PARESH RANA","POOJA SHEVANE","DEEPAK RAWAL"].map(normSO) },
     { id:"tl_wasim", name:"WASIM PATHAN", branch:"Amit Nagar - Vadodara", user:"", pass:"", sos:["SOHEIL MIRZA","AMIT PAREKH","MEHJABEEN PATHAN","YASH PRAJAPATI","JIGIESH PANDYA","KAMLESH SOLANKI","MEETRAJSINH RAULJI","CHANDRAVADAN JADAV","FAZAL SHAIKH"].map(normSO) }
   ],
+  branches: ["Amit Nagar - Vadodara","Block No-49, Tadkuva, Vyara","Bodeli - Chhota Udaipur","Piplod - Surat","Rajpipla - Narmada","Sevasi - Vadodara","Udhana Sachin Road - Surat","Varachha Main Road - Surat"],
   managers: []
 };
 let mtData = JSON.parse(localStorage.getItem("mt_data_v2") || "null") || JSON.parse(JSON.stringify(DEFAULT_TEAMS));
 mtData.tls.forEach(t => { t.sos=(t.sos||[]).map(normSO); t.user=t.user||""; t.pass=t.pass||""; });
 mtData.managers = mtData.managers || [];
+mtData.branches = (mtData.branches && mtData.branches.length) ? mtData.branches : JSON.parse(JSON.stringify(DEFAULT_TEAMS.branches));
 mtData.hod = mtData.hod || {user:HOD_ID, pass:HOD_PIN};
 let mtVisits = JSON.parse(localStorage.getItem("mt_visits_v2") || "[]");
 let fBranch = "ALL", fTL = "ALL", fSO = "ALL", roleTab = "activity";
@@ -44,7 +46,7 @@ async function syncAllCloud(){
 }
 async function pushTeamsCloud(){ localStorage.setItem("mt_data_v2", JSON.stringify(mtData)); try{ await fetch(MT_BASE+".json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(mtData)}); }catch(e){} applySession(); }
 async function pushVisitCloud(v){ mtVisits.unshift(v); localStorage.setItem("mt_visits_v2", JSON.stringify(mtVisits)); try{ await fetch(MT_BASE+"_visits.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(mtVisits)}); }catch(e){} applySession(); }
-function getBranchesList(){ const b=Array.from(document.querySelectorAll("select")).find(x=>/Vadodara|Surat/i.test(x.textContent)); return b?Array.from(b.options).filter(o=>o.value!=="ALL").map(o=>o.value):["Amit Nagar - Vadodara","Block No-49, Tadkuva, Vyara","Bodeli - Chhota Udaipur","Piplod - Surat","Rajpipla - Narmada","Sevasi - Vadodara","Udhana Sachin Road - Surat","Varachha Main Road - Surat"]; }
+function getBranchesList(){ return mtData.branches || DEFAULT_TEAMS.branches; }
 function wireUI(){
   const soInp = document.getElementById("soName");
   if(soInp && !document.getElementById("tlSelect")){
@@ -130,20 +132,20 @@ function applySession(){
     if(!canAllB) fBranch = sess.branch || branches[0];
     if(sess.role==="TL") fTL = sess.name;
     if(bSel){
-      bSel.innerHTML = (canAllB?'<option value="ALL">All 8 Branches</option>':'') + branches.map(b=>`<option value="${b}">${b}</option>`).join("");
+      bSel.innerHTML = (canAllB?'<option value="ALL">ALL BRANCH</option>':'') + branches.map(b=>`<option value="${b}">${b}</option>`).join("");
       bSel.value = fBranch; bSel.disabled = !canAllB;
       bSel.onchange = ()=>{ fBranch=bSel.value; if(sess.role!=="TL")fTL="ALL"; fSO="ALL"; applySession(); };
     }
-    const tls = mtData.tls.filter(t=>fBranch==="ALL"||(t.branch||"").trim()===fBranch.trim());
+    const tls = fBranch==="ALL" ? [] : mtData.tls.filter(t=>(t.branch||"").trim()===fBranch.trim());
     if(tlSel){
-      tlSel.innerHTML = (sess.role!=="TL"?'<option value="ALL">All TLs ('+tls.length+')</option>':'') + tls.map(t=>`<option value="${t.name}">TL: ${t.name}</option>`).join("");
-      tlSel.value = fTL; tlSel.disabled = (sess.role==="TL");
+      if(fBranch==="ALL"){ tlSel.innerHTML='<option value="ALL">Select Branch First</option>'; tlSel.value="ALL"; tlSel.disabled=true; }
+      else { tlSel.innerHTML=(sess.role!=="TL"?'<option value="ALL">ALL TLs ('+tls.length+')</option>':'')+tls.map(t=>`<option value="${t.name}">TL: ${t.name}</option>`).join(""); tlSel.value=fTL; tlSel.disabled=(sess.role==="TL"); }
       tlSel.onchange = ()=>{ fTL=tlSel.value; fSO="ALL"; applySession(); };
     }
-    const sos = tls.filter(t=>fTL==="ALL"||t.name===fTL).flatMap(t=>t.sos);
+    const sos = (fBranch==="ALL" || fTL==="ALL") ? (sess.role==="TL"?tls.flatMap(t=>t.sos):[]) : tls.filter(t=>t.name===fTL).flatMap(t=>t.sos);
     if(soSel){
-      soSel.innerHTML = `<option value="ALL">All SOs (${sos.length})</option>` + sos.map(s=>`<option value="${s.name}">${s.name}</option>`).join("");
-      soSel.value = fSO; soSel.disabled = false;
+      if(fBranch==="ALL"){ soSel.innerHTML='<option value="ALL">Select Branch First</option>'; soSel.value="ALL"; soSel.disabled=true; }
+      else { soSel.innerHTML=`<option value="ALL">ALL SOs (${sos.length})</option>`+sos.map(s=>`<option value="${s.name}">${s.name}</option>`).join(""); soSel.value=fSO; soSel.disabled=false; }
       soSel.onchange = ()=>{ fSO=soSel.value; if(soInp)soInp.value=(fSO==="ALL"?sess.name:fSO); renderInlineRoleArea(sess); };
     }
     if(soInp){ soInp.value=(fSO==="ALL"?sess.name:fSO); soInp.readOnly=true; }
@@ -186,7 +188,15 @@ function renderInlineRoleArea(sess){
     tabRow.insertAdjacentElement("afterend", box);
   }
   if(!box) return;
-  if(sess.role==="SO"){ box.innerHTML=""; return; }
+  const hideSO = (sess.role!=="SO");
+  if(tabRow) tabRow.style.display = hideSO ? "none" : "";
+  document.querySelectorAll("div,section").forEach(el=>{
+    if(el.id==="unifiedRoleBox"||el.id==="mtAboutFooter"||el.contains(box)) return;
+    if(el.querySelector && (el.querySelector("#custName") || /Log Customer Home|Today's Timeline|Next-Day Plan List|Senior EOD Report \(TL/i.test(el.textContent)) && el.offsetHeight>80 && !el.querySelector("header")){
+      if(!el.closest("header")) el.style.display = hideSO ? "none" : "";
+    }
+  });
+  if(!hideSO){ box.innerHTML=""; return; }
 
   const isHOD = sess.role==="HOD", p = sess.perms||{};
   const btns = [{id:"activity", lbl:"📊 Activity & Excel"}];
@@ -204,7 +214,8 @@ function renderInlineRoleArea(sess){
     rows.slice(0,30).forEach(r=>html+=`<div class="tl-card" style="padding:10px"><b>${r.cust}</b> (${r.mobile||'-'}) · <span style="color:#dc2626;font-weight:700">${r.outcome}</span><div style="font-size:12px;color:#475569;margin-top:3px">SO: <b>${r.so}</b> | TL: ${r.tl} | ${r.branch}</div></div>`);
   } else if(roleTab==="teams" && (isHOD || p.editTeams)){
     const branches=getBranchesList(), bOpts=branches.map(b=>`<option value="${b}">${b}</option>`).join("");
-    html += `<div class="tl-card" style="border-left:4px solid #dc2626"><div style="font-weight:700;margin-bottom:6px">+ Add TL</div><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="newTlName" placeholder="TL Name" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><select id="newTlBranch" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:8px">${bOpts}</select><button type="button" class="btn-add" onclick="addTL()">+ TL</button></div></div>`;
+    html += `<div class="tl-card" style="border-left:4px solid #0f172a"><div style="font-weight:700;margin-bottom:6px">🏢 + Add New Branch</div><div style="display:flex;gap:6px"><input id="newBrName" placeholder="Branch - City (e.g. Adajan - Surat)" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><button type="button" class="btn-add" style="background:#0f172a" onclick="addBranch()">+ Branch</button></div></div>
+    <div class="tl-card" style="border-left:4px solid #dc2626"><div style="font-weight:700;margin-bottom:6px">+ Add TL</div><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="newTlName" placeholder="TL Name" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><select id="newTlBranch" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:8px">${bOpts}</select><button type="button" class="btn-add" onclick="addTL()">+ TL</button></div></div>`;
     mtData.tls.forEach((tl,ti)=>{
       if(fBranch!=="ALL" && (tl.branch||"").trim()!==fBranch.trim()) return;
       if(fTL!=="ALL" && tl.name!==fTL) return;
@@ -221,6 +232,7 @@ function renderInlineRoleArea(sess){
   }
   box.innerHTML = html;
 }
+function addBranch(){ const n=document.getElementById("newBrName").value.trim(); if(!n)return; if(!mtData.branches.includes(n)) mtData.branches.push(n); pushTeamsCloud(); }
 function addTL(){ const n=document.getElementById("newTlName").value.trim().toUpperCase(), b=document.getElementById("newTlBranch").value; if(!n)return; mtData.tls.push({id:"tl_"+Date.now(),name:n,branch:b,user:"",pass:"",sos:[]}); pushTeamsCloud(); }
 function addSO(ti){ const n=document.getElementById("addSo_"+ti).value.trim().toUpperCase(), u=document.getElementById("addSoU_"+ti).value.trim(), p=document.getElementById("addSoP_"+ti).value.trim(); if(!n)return; mtData.tls[ti].sos.push({name:n,user:u,pass:p}); pushTeamsCloud(); }
 function addManager(){ const n=document.getElementById("mName").value.trim().toUpperCase(), u=document.getElementById("mUser").value.trim(), p=document.getElementById("mPass").value.trim(), b=document.getElementById("mBranch").value; if(!n||!u||!p)return; mtData.managers.push({name:n,user:u,pass:p,branch:b,perms:{allBranches:false,editTeams:true,exportExcel:true,manageLogins:true}}); pushTeamsCloud(); }
