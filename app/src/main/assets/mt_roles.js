@@ -42,7 +42,7 @@ async function syncAllCloud(){
     else { await pushTeamsCloud(); }
     if(Array.isArray(rv)){ mtVisits=rv; localStorage.setItem("mt_visits_v2", JSON.stringify(mtVisits)); }
   }catch(e){}
-  applySession();
+  applySession(); const ab=document.getElementById('mtAboutFooter'); if(ab){document.body.appendChild(ab); ab.style.marginTop='auto'; ab.style.marginBottom='0';}
 }
 async function pushTeamsCloud(){ localStorage.setItem("mt_data_v2", JSON.stringify(mtData)); try{ await fetch(MT_BASE+".json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(mtData)}); }catch(e){} applySession(); }
 async function pushVisitCloud(v){ mtVisits.unshift(v); localStorage.setItem("mt_visits_v2", JSON.stringify(mtVisits)); try{ await fetch(MT_BASE+"_visits.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(mtVisits)}); }catch(e){} applySession(); }
