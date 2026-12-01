@@ -55,11 +55,11 @@ async function pushTeamsCloud(){
   applySession();
 }
 async function pushVisitCloud(v){ mtVisits.unshift(v); localStorage.setItem("mt_visits_v2", JSON.stringify(mtVisits)); try{ await fetch(MT_BASE+"_visits.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(mtVisits)}); }catch(e){} }
-function getBranchesList(){ const b=document.querySelector("select option[value*='Vadodara'],select option[value*='Surat']")?.parentElement; return b?Array.from(b.options).map(o=>o.value):["Amit Nagar - Vadodara","Block No-49, Tadkuva, Vyara","Bodeli - Chhota Udaipur","Piplod - Surat","Rajpipla - Narmada","Sevasi - Vadodara","Udhana Sachin Road - Surat","Varachha Main Road - Surat"]; }
+function getBranchesList(){ const b=Array.from(document.querySelectorAll('select')).find(x=>/Vadodara|Surat/i.test(x.textContent)); return b?Array.from(b.options).map(o=>o.value):["Amit Nagar - Vadodara","Block No-49, Tadkuva, Vyara","Bodeli - Chhota Udaipur","Piplod - Surat","Rajpipla - Narmada","Sevasi - Vadodara","Udhana Sachin Road - Surat","Varachha Main Road - Surat"]; }
 function populateTLAndSO(){
   const s0=JSON.parse(localStorage.getItem("mt_session_v2")||"null"); if(s0&&s0.role==="SO")return;
   const tlSel=document.getElementById("tlSelect"), soSel=document.getElementById("soSelect"); if(!tlSel||!soSel)return;
-  const bSel=document.querySelector("select option[value*='Vadodara']")?.parentElement;
+  const bSel=Array.from(document.querySelectorAll('select')).find(x=>/Vadodara|Surat/i.test(x.textContent));
   const list=mtData.tls.filter(t=>(t.branch||"").trim()===(bSel?bSel.value.trim():""));
   if(!list.length){ tlSel.innerHTML='<option value="">No TL in branch</option>'; soSel.innerHTML='<option value="__custom__">Type SO manually</option>'; return; }
   tlSel.innerHTML=list.map(t=>`<option value="${t.id}">TL: ${t.name}</option>`).join("");
@@ -90,7 +90,7 @@ function wireUI(){
     if(/Save Field Visit/i.test(btn.textContent) && !btn.dataset.vHook){
       btn.dataset.vHook="1";
       btn.addEventListener("click",()=>{ setTimeout(()=>{
-        const bSel=document.querySelector("select option[value*='Vadodara']")?.parentElement, sels=Array.from(document.querySelectorAll("select")), inps=Array.from(document.querySelectorAll("input"));
+        const bSel=Array.from(document.querySelectorAll('select')).find(x=>/Vadodara|Surat/i.test(x.textContent)), sels=Array.from(document.querySelectorAll("select")), inps=Array.from(document.querySelectorAll("input"));
         const pick=ph=>(inps.find(i=>new RegExp(ph,"i").test(i.placeholder||""))?.value||"").trim(), cust=pick("Customer Name"); if(!cust)return;
         pushVisitCloud({id:Date.now(),date:new Date().toISOString().slice(0,10),branch:bSel?bSel.value:"",tl:(document.getElementById("tlSelect")?.value||"").replace(/^TL:\s*/i,""),so:document.getElementById("soName")?.value||"",cust,mobile:pick("Mobile"),area:pick("Area"),model:sels.find(s=>/Glanza|Hyryder|Fortuner|Innova/i.test(s.innerHTML))?.value||"",outcome:sels.find(s=>/Test Drive|Booked|Hot/i.test(s.innerHTML))?.value||"",remarks:pick("feedback|remark")});
       },120); });
@@ -110,14 +110,14 @@ async function doRoleLogin(){
 }
 function applySession(){
   wireUI();
-  const sess=JSON.parse(localStorage.getItem("mt_session_v2")||"null"), ov=document.getElementById("soAuthOverlay"), bSel=document.querySelector("select option[value*='Vadodara']")?.parentElement, tlSel=document.getElementById("tlSelect"), soSel=document.getElementById("soSelect"), soInp=document.getElementById("soName");
+  const sess=JSON.parse(localStorage.getItem("mt_session_v2")||"null"), ov=document.getElementById("soAuthOverlay"), bSel=Array.from(document.querySelectorAll('select')).find(x=>/Vadodara|Surat/i.test(x.textContent)), tlSel=document.getElementById("tlSelect"), soSel=document.getElementById("soSelect"), soInp=document.getElementById("soName");
   if(!sess){ov.style.display="flex";return;}
   ov.style.display="none";
   if(sess.role==="SO"){
     let liveTL=null,liveSO=null; for(const t of mtData.tls){const hit=t.sos.find(s=>s.user&&s.user.toLowerCase()===sess.user.toLowerCase());if(hit){liveTL=t;liveSO=hit;break;}}
     const br=liveTL?liveTL.branch:sess.branch, tlN=liveTL?liveTL.name:sess.tlName, soN=liveSO?liveSO.name:sess.name;
     if(bSel){bSel.value=br;bSel.disabled=true;} if(tlSel){tlSel.innerHTML=`<option value="${tlN}">TL: ${tlN}</option>`;tlSel.disabled=true;} if(soSel){soSel.innerHTML=`<option value="${soN}">${soN}</option>`;soSel.disabled=true;} if(soInp){soInp.value=soN;soInp.readOnly=true;}
-  } else { if(bSel){if(sess.branch)bSel.value=sess.branch; bSel.disabled=(sess.role==="TL");} populateTLAndSO(); }
+  } else { if(bSel){if(sess.branch)bSel.value=sess.branch; bSel.disabled=(sess.role==="TL");} populateTLAndSO(); if(sess.role==="TL"||sess.role==="MANAGER") openRolePanel(sess); }
 }
 function openHOD(){
   showDlg("👔 Head Of Department Login",[{label:"Enter HOD PIN",type:"password",ph:"Default: 2026"}],(v,err)=>{
