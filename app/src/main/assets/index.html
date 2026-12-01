@@ -258,7 +258,7 @@ function takePhoto() {
   if (window.AndroidCam && window.AndroidCam.openCamera) {
     window.AndroidCam.openCamera();
   } else {
-    alert("Camera bridge ready in Android APK");
+    let fi=document.getElementById("pcCamInp");if(!fi){fi=document.createElement("input");fi.id="pcCamInp";fi.type="file";fi.accept="image/*";fi.style.display="none";fi.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>window.onNativePhoto(ev.target.result);r.readAsDataURL(f);};document.body.appendChild(fi);}fi.click();
   }
 }
 window.onNativePhoto = function(dataUrl) {

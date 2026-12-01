@@ -150,6 +150,7 @@ function openRolePanel(sess){
     const ttl = sess.role==="TL" ? `👤 TL Dashboard — ${sess.name}` : sess.role==="MANAGER" ? `👔 Manager — ${sess.name}` : "👔 Head Of Department";
     hdrSpan.innerHTML = `${ttl} <span id="syncPill" class="sync-pill">☁️ Live Synced</span>`;
   }
+  const cb=document.querySelector("#mgrModal .full-hdr button");if(cb){if(sess.role==="TL"){cb.textContent="Logout 🔒";cb.style.cssText="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer";cb.onclick=()=>{localStorage.removeItem("mt_session_v2");closeHOD();document.getElementById("soAuthOverlay").style.display="flex";};}else{cb.textContent="✕";cb.style.cssText="background:none;border:none;color:#fff;font-size:20px;cursor:pointer";cb.onclick=closeHOD;}}
   document.getElementById("mgrModal").style.display="flex";
   renderPanel();
 }

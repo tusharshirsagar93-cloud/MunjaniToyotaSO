@@ -97,9 +97,13 @@ class MainActivity : Activity() {
                 }
                 return false
             }
+            override fun onReceivedError(view: WebView?, req: WebResourceRequest?, err: android.webkit.WebResourceError?) {
+                if (req?.isForMainFrame == true && view?.url?.startsWith("https://") == true) view.loadUrl("file:///android_asset/index.html")
+            }
         }
         webView.webChromeClient = WebChromeClient()
-        webView.loadUrl("file:///android_asset/index.html")
+        webView.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
+        webView.loadUrl("https://munjani-toyota-3004c.web.app")
     }
 
     override fun onActivityResult(req: Int, resCode: Int, data: Intent?) {
