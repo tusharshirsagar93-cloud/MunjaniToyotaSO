@@ -189,13 +189,14 @@ function renderInlineRoleArea(sess){
   }
   if(!box) return;
   const hideSO = (sess.role!=="SO");
-  if(tabRow) tabRow.style.display = hideSO ? "none" : "";
-  document.querySelectorAll("div,section").forEach(el=>{
-    if(el.id==="unifiedRoleBox"||el.id==="mtAboutFooter"||el.contains(box)) return;
-    if(el.querySelector && (el.querySelector("#custName") || /Log Customer Home|Today's Timeline|Next-Day Plan List|Senior EOD Report \(TL/i.test(el.textContent)) && el.offsetHeight>80 && !el.querySelector("header")){
-      if(!el.closest("header")) el.style.display = hideSO ? "none" : "";
+  if(tabRow){
+    tabRow.style.display = hideSO ? "none" : "";
+    let sib = box ? box.nextElementSibling : tabRow.nextElementSibling;
+    while(sib && sib.id !== "mtAboutFooter" && sib.tagName !== "SCRIPT"){
+      if(sib.id !== "unifiedRoleBox") sib.style.display = hideSO ? "none" : "";
+      sib = sib.nextElementSibling;
     }
-  });
+  }
   if(!hideSO){ box.innerHTML=""; return; }
 
   const isHOD = sess.role==="HOD", p = sess.perms||{};
