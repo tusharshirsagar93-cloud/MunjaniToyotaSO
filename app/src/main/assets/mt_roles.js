@@ -72,7 +72,7 @@ function wireUI(){
         const bSel=Array.from(document.querySelectorAll("select")).find(x=>/Vadodara|Surat/i.test(x.textContent));
         const sels=Array.from(document.querySelectorAll("select")), inps=Array.from(document.querySelectorAll("input"));
         const pick=ph=>(inps.find(i=>new RegExp(ph,"i").test(i.placeholder||""))?.value||"").trim(), cust=pick("Customer Name"); if(!cust)return;
-        pushVisitCloud({id:Date.now(),date:new Date().toISOString().slice(0,10),branch:bSel?bSel.value:"",tl:(document.getElementById("tlSelect")?.value||""),so:document.getElementById("soName")?.value||"",cust,mobile:pick("Mobile"),area:pick("Area"),model:sels.find(s=>/Glanza|Hyryder|Fortuner|Innova/i.test(s.innerHTML))?.value||"",outcome:sels.find(s=>/Test Drive|Booked|Hot/i.test(s.innerHTML))?.value||"",remarks:pick("feedback|remark")});
+        pushVisitCloud({id:Date.now(),date:new Date().toISOString().slice(0,10),branch:bSel?bSel.value:"",tl:(JSON.parse(localStorage.getItem("mt_session_v2")||"{}").tlName||document.getElementById("tlSelect")?.value||"").replace(/^TL:\s*/i,""),so:(JSON.parse(localStorage.getItem("mt_session_v2")||"{}").name||document.getElementById("soName")?.value||""),cust,mobile:pick("Mobile"),area:pick("Area"),model:sels.find(s=>/Glanza|Hyryder|Fortuner|Innova/i.test(s.innerHTML))?.value||"",outcome:sels.find(s=>/Test Drive|Booked|Hot/i.test(s.innerHTML))?.value||"",remarks:pick("feedback|remark")});
       },120); });
     }
   });
@@ -208,9 +208,24 @@ function renderInlineRoleArea(sess){
     + btns.map(b=>`<button type="button" class="btn-xs ${roleTab===b.id?'btn-add':'btn-swap'}" style="padding:8px 12px" onclick="roleTab='${b.id}';renderInlineRoleArea(JSON.parse(localStorage.getItem('mt_session_v2')))">${b.lbl}</button>`).join("")
     + `<button type="button" class="btn-xs btn-swap" style="padding:8px 10px" onclick="syncAllCloud()">↻ Sync</button></div>`;
 
+  const allRoleVisits = getFilteredVisits(sess);
+  const kpiNums = document.querySelectorAll(".kpi b, .kpi .num, .kpi-val");
+  if(kpiNums.length >= 4){
+    const tdC = allRoleVisits.filter(v=>/Test Drive/i.test(v.outcome)).length;
+    const hotC = allRoleVisits.filter(v=>/Hot|Booked/i.test(v.outcome)).length;
+    kpiNums[0].textContent = allRoleVisits.length;
+    kpiNums[1].textContent = tdC;
+    kpiNums[2].textContent = hotC;
+    kpiNums[3].textContent = (allRoleVisits.length * 0.75).toFixed(1) + "h";
+    if(kpiNums[4]) kpiNums[4].textContent = "0";
+  }
   if(roleTab==="activity"){
     const rows = getFilteredVisits(sess);
     html += `<div class="tl-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>${sess.role} View</b> · Visits: <b>${rows.length}</b></div><div style="display:flex;gap:6px">${(isHOD||sess.role==="TL"||p.exportExcel)?`<button type="button" class="btn-add" style="padding:7px 11px;font-size:12px" onclick="exportVisitsExcel(JSON.parse(localStorage.getItem('mt_session_v2')))">📥 Excel</button>`:''}<button type="button" class="btn-xs" style="background:#16a34a;color:#fff;padding:7px 11px;font-size:12px" onclick="sendVisitsWhatsApp(JSON.parse(localStorage.getItem('mt_session_v2')))">💬 WhatsApp</button></div></div>`;
+    const tlCounts = {};
+    rows.forEach(r => { const k = r.tl || "Unassigned"; tlCounts[k] = (tlCounts[k]||0) + 1; });
+    const tlSummary = Object.keys(tlCounts).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">` + Object.entries(tlCounts).map(([k,c])=>`<span style="background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700">TL ${k}: ${c}</span>`).join("") + `</div>` : "";
+    html += tlSummary;
     if(!rows.length) html += '<div class="tl-card" style="text-align:center;color:#64748b">No visits in this Branch / TL filter yet.</div>';
     rows.slice(0,30).forEach(r=>html+=`<div class="tl-card" style="padding:10px"><b>${r.cust}</b> (${r.mobile||'-'}) · <span style="color:#dc2626;font-weight:700">${r.outcome}</span><div style="font-size:12px;color:#475569;margin-top:3px">SO: <b>${r.so}</b> | TL: ${r.tl} | ${r.branch}</div></div>`);
   } else if(roleTab==="teams" && (isHOD || p.editTeams)){
