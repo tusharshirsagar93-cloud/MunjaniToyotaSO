@@ -34,7 +34,18 @@ function showDlg(title, fields, onOk){
 }
 function applyTheme(m){ document.body.classList.toggle("mt-dark", m==="dark"); localStorage.setItem("mt_theme", m); const l=document.getElementById("themeLbl"); if(l)l.textContent=m==="dark"?"🌙 Dark":"☀️ Light"; }
 function toggleTheme(){ applyTheme(document.body.classList.contains("mt-dark")?"light":"dark"); }
-function toggleHamb(s){ document.getElementById("hambDrawer").style.display=s?"block":"none"; }
+function toggleHamb(s){
+  if(s){
+    const sess=JSON.parse(localStorage.getItem("mt_session_v2")||"null");
+    const hodBtn=document.querySelector("#hambPanel button[onclick*='openHOD']");
+    if(hodBtn){
+      if(!sess||sess.role==="SO") hodBtn.style.display="none";
+      else if(sess.role==="TL"||sess.role==="MANAGER"){ hodBtn.style.display="flex"; hodBtn.querySelector("span").textContent="📊 My Dashboard"; hodBtn.onclick=()=>{toggleHamb(false);openRolePanel(sess);}; }
+      else { hodBtn.style.display="flex"; hodBtn.querySelector("span").textContent="👔 Head Of Department"; hodBtn.onclick=()=>{toggleHamb(false);openRolePanel(sess);}; }
+    }
+  }
+  document.getElementById("hambDrawer").style.display=s?"block":"none";
+}
 function setSyncStatus(t,bg="#dcfce7",fg="#166534"){ const p=document.getElementById("syncPill"); if(p){p.textContent=t;p.style.background=bg;p.style.color=fg;} }
 async function syncAllCloud(){
   try{
@@ -117,16 +128,31 @@ function applySession(){
     let liveTL=null,liveSO=null; for(const t of mtData.tls){const hit=t.sos.find(s=>s.user&&s.user.toLowerCase()===sess.user.toLowerCase());if(hit){liveTL=t;liveSO=hit;break;}}
     const br=liveTL?liveTL.branch:sess.branch, tlN=liveTL?liveTL.name:sess.tlName, soN=liveSO?liveSO.name:sess.name;
     if(bSel){bSel.value=br;bSel.disabled=true;} if(tlSel){tlSel.innerHTML=`<option value="${tlN}">TL: ${tlN}</option>`;tlSel.disabled=true;} if(soSel){soSel.innerHTML=`<option value="${soN}">${soN}</option>`;soSel.disabled=true;} if(soInp){soInp.value=soN;soInp.readOnly=true;}
-  } else { if(bSel){if(sess.branch)bSel.value=sess.branch; bSel.disabled=(sess.role==="TL");} populateTLAndSO(); if(sess.role==="TL"||sess.role==="MANAGER") openRolePanel(sess); }
+  } else if(sess.role==="TL"){
+    if(bSel){if(sess.branch)bSel.value=sess.branch; bSel.disabled=true;}
+    if(tlSel){ tlSel.innerHTML=`<option value="${sess.tlId||''}">TL: ${sess.name}</option>`; tlSel.disabled=true; tlSel.onchange=onTLChange; }
+    if(soSel){ soSel.disabled=false; soSel.onchange=onSOChange; }
+    onTLChange();
+    openRolePanel(sess);
+  } else { if(bSel){if(sess.branch)bSel.value=sess.branch; bSel.disabled=false;} populateTLAndSO(); if(sess.role==="MANAGER") openRolePanel(sess); }
 }
 function openHOD(){
-  showDlg("👔 Head Of Department Login",[{label:"Enter HOD PIN",type:"password",ph:"Default: 2026"}],(v,err)=>{
-    if(v[0]!==HOD_PIN){err("Wrong PIN! Try 2026");return false;}
+  showDlg("👔 Head Of Department Login",[{label:"HOD ID",val:"",ph:"Enter: HOD"},{label:"HOD PIN",type:"password",ph:"Enter: 2026"}],(v,err)=>{ if(v[0].toUpperCase()!=="HOD"||v[1]!==HOD_PIN){err("Invalid HOD ID or PIN!");return false;}
+    
     const s={role:"HOD",name:"Head Of Department",perms:{allBranches:true,editTeams:true,exportExcel:true,manageLogins:true}};
     localStorage.setItem("mt_session_v2",JSON.stringify(s)); document.getElementById("soAuthOverlay").style.display="none"; openRolePanel(s);
   });
 }
-function openRolePanel(sess){ window._curPanelSess=sess; document.getElementById("mgrModal").style.display="flex"; renderPanel(); }
+function openRolePanel(sess){
+  window._curPanelSess=sess;
+  const hdrSpan=document.querySelector("#mgrModal .full-hdr span");
+  if(hdrSpan){
+    const ttl = sess.role==="TL" ? `👤 TL Dashboard — ${sess.name}` : sess.role==="MANAGER" ? `👔 Manager — ${sess.name}` : "👔 Head Of Department";
+    hdrSpan.innerHTML = `${ttl} <span id="syncPill" class="sync-pill">☁️ Live Synced</span>`;
+  }
+  document.getElementById("mgrModal").style.display="flex";
+  renderPanel();
+}
 function closeHOD(){ document.getElementById("mgrModal").style.display="none"; }
 function openAbout(){ const br=getBranchesList().map(b=>`<li>${b}</li>`).join(""); document.getElementById("aboutBody").innerHTML=`<div class="tl-card" style="border-left:4px solid #dc2626"><div style="font-weight:800;font-size:15px;color:#dc2626;margin-bottom:6px">Main Branch : Munjani Toyota</div><div><b>Address:</b><br>F2, Munjani House, Jivan Jyot Theatre Compound, near Agrawal Eye Hospital, Shiv Nagar, Satyanagar Society, Udhana, Surat, Gujarat 394210</div><div style="margin-top:8px"><b>Phone:</b> <a href="tel:08879440645" style="color:#dc2626;font-weight:700;text-decoration:none">088794 40645</a></div></div><div class="tl-card"><div style="font-weight:700;margin-bottom:6px">Branches (${getBranchesList().length})</div><ul style="padding-left:18px;margin:0;line-height:1.7">${br}</ul></div>`; document.getElementById("aboutModal").style.display="flex"; }
 function getFilteredVisits(sess){ return mtVisits.filter(v=>{ if(sess.role==="TL")return(v.tl||"").toUpperCase()===(sess.name||"").toUpperCase(); if(sess.role==="MANAGER"&&!sess.perms?.allBranches)return v.branch===sess.branch; if(hodBranchFilter!=="ALL"&&v.branch!==hodBranchFilter)return false; if(hodTlFilter!=="ALL"&&(v.tl||"").toUpperCase()!==hodTlFilter.toUpperCase())return false; return true; }); }
