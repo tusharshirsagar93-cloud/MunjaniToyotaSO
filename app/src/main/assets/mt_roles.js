@@ -68,12 +68,14 @@ function wireUI(){
   document.querySelectorAll("button").forEach(btn=>{
     if(/Save Field Visit/i.test(btn.textContent) && !btn.dataset.vHook){
       btn.dataset.vHook="1";
-      btn.addEventListener("click",()=>{ setTimeout(()=>{
+      btn.addEventListener("click",()=>{
         const bSel=Array.from(document.querySelectorAll("select")).find(x=>/Vadodara|Surat/i.test(x.textContent));
         const sels=Array.from(document.querySelectorAll("select")), inps=Array.from(document.querySelectorAll("input"));
         const pick=ph=>(inps.find(i=>new RegExp(ph,"i").test(i.placeholder||""))?.value||"").trim(), cust=pick("Customer Name"); if(!cust)return;
-        pushVisitCloud({id:Date.now(),date:new Date().toISOString().slice(0,10),branch:bSel?bSel.value:"",tl:(JSON.parse(localStorage.getItem("mt_session_v2")||"{}").tlName||document.getElementById("tlSelect")?.value||"").replace(/^TL:\s*/i,""),so:(JSON.parse(localStorage.getItem("mt_session_v2")||"{}").name||document.getElementById("soName")?.value||""),cust,mobile:pick("Mobile"),area:pick("Area"),model:sels.find(s=>/Glanza|Hyryder|Fortuner|Innova/i.test(s.innerHTML))?.value||"",outcome:sels.find(s=>/Test Drive|Booked|Hot/i.test(s.innerHTML))?.value||"",remarks:pick("feedback|remark")});
-      },120); });
+        const sess0=JSON.parse(localStorage.getItem("mt_session_v2")||"{}");
+        const visit={id:Date.now(),date:new Date().toISOString().slice(0,10),branch:bSel?bSel.value:"",tl:(sess0.tlName||document.getElementById("tlSelect")?.value||"").replace(/^TL:\s*/i,""),so:(sess0.name||document.getElementById("soName")?.value||""),cust,mobile:pick("Mobile"),area:pick("Area"),model:sels.find(s=>/Glanza|Hyryder|Fortuner|Innova/i.test(s.innerHTML))?.value||"",outcome:sels.find(s=>/Test Drive|Booked|Hot/i.test(s.innerHTML))?.value||"",remarks:pick("feedback|remark")};
+        setTimeout(()=>pushVisitCloud(visit), 150);
+      }, true);
     }
   });
 }
@@ -198,16 +200,6 @@ function renderInlineRoleArea(sess){
     }
   }
   if(!hideSO){ box.innerHTML=""; return; }
-
-  const isHOD = sess.role==="HOD", p = sess.perms||{};
-  const btns = [{id:"activity", lbl:"📊 Activity & Excel"}];
-  if(isHOD || (sess.role==="MANAGER" && p.editTeams)) btns.push({id:"teams", lbl:"👥 Teams & Logins"});
-  if(isHOD) btns.push({id:"rights", lbl:"🛡️ Manager Rights"});
-
-  let html = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">`
-    + btns.map(b=>`<button type="button" class="btn-xs ${roleTab===b.id?'btn-add':'btn-swap'}" style="padding:8px 12px" onclick="roleTab='${b.id}';renderInlineRoleArea(JSON.parse(localStorage.getItem('mt_session_v2')))">${b.lbl}</button>`).join("")
-    + `<button type="button" class="btn-xs btn-swap" style="padding:8px 10px" onclick="syncAllCloud()">↻ Sync</button></div>`;
-
   const allRoleVisits = getFilteredVisits(sess);
   const kpiNums = document.querySelectorAll(".kpi b, .kpi .num, .kpi-val");
   if(kpiNums.length >= 4){
@@ -219,6 +211,17 @@ function renderInlineRoleArea(sess){
     kpiNums[3].textContent = (allRoleVisits.length * 0.75).toFixed(1) + "h";
     if(kpiNums[4]) kpiNums[4].textContent = "0";
   }
+
+  const isHOD = sess.role==="HOD", p = sess.perms||{};
+  const btns = [{id:"activity", lbl:"📊 Activity & Excel"}];
+  if(isHOD || (sess.role==="MANAGER" && p.editTeams)) btns.push({id:"teams", lbl:"👥 Teams & Logins"});
+  if(isHOD) btns.push({id:"rights", lbl:"🛡️ Manager Rights"});
+
+  let html = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">`
+    + btns.map(b=>`<button type="button" class="btn-xs ${roleTab===b.id?'btn-add':'btn-swap'}" style="padding:8px 12px" onclick="roleTab='${b.id}';renderInlineRoleArea(JSON.parse(localStorage.getItem('mt_session_v2')))">${b.lbl}</button>`).join("")
+    + `<button type="button" class="btn-xs btn-swap" style="padding:8px 10px" onclick="syncAllCloud()">↻ Sync</button></div>`;
+
+
   if(roleTab==="activity"){
     const rows = getFilteredVisits(sess);
     html += `<div class="tl-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>${sess.role} View</b> · Visits: <b>${rows.length}</b></div><div style="display:flex;gap:6px">${(isHOD||sess.role==="TL"||p.exportExcel)?`<button type="button" class="btn-add" style="padding:7px 11px;font-size:12px" onclick="exportVisitsExcel(JSON.parse(localStorage.getItem('mt_session_v2')))">📥 Excel</button>`:''}<button type="button" class="btn-xs" style="background:#16a34a;color:#fff;padding:7px 11px;font-size:12px" onclick="sendVisitsWhatsApp(JSON.parse(localStorage.getItem('mt_session_v2')))">💬 WhatsApp</button></div></div>`;
