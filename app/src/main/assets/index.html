@@ -478,7 +478,7 @@ renderAll();
   <div style="margin-top:4px"><b>Phone:</b> <a href="tel:08879440645" style="color:#dc2626;font-weight:700;text-decoration:none">088794 40645</a></div>
 </div>
 
-<script src="mt_roles.js"></script>
+<script src="mt_roles.js?v=20261202_2"></script>
 <script id="gpsMapCamScript">
 (function(){
   if (window.__gpsCamPatched) return;
@@ -576,13 +576,14 @@ renderAll();
         const cardX = pad + mapW + Math.round(pad * 0.6);
         const cardW = w - cardX - pad;
 
-        const bw = Math.round(w * 0.28), bh = Math.round(cardH * 0.16);
+        const bh = Math.round(cardH * 0.16);
+        ctx.font = `bold ${Math.round(bh * 0.52)}px sans-serif`;
+        const bw = Math.max(Math.round(w * 0.34), Math.round(ctx.measureText("📍 GPS Map Camera").width + 24));
         const bx = w - pad - bw, by = cardY - bh - 8;
         ctx.fillStyle = "rgba(0,0,0,0.68)";
         ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
         ctx.fillStyle = "#fff";
-        ctx.font = `bold ${Math.round(bh * 0.52)}px sans-serif`;
-        ctx.fillText("📍 GPS Map Camera", bx + 10, by + Math.round(bh * 0.68));
+        ctx.fillText("📍 GPS Map Camera", bx + 12, by + Math.round(bh * 0.68));
 
         ctx.fillStyle = "#263238";
         ctx.beginPath(); ctx.roundRect(pad, cardY, mapW, cardH, 10); ctx.fill();
