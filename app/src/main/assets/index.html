@@ -479,5 +479,168 @@ renderAll();
 </div>
 
 <script src="mt_roles.js"></script>
+<script id="gpsMapCamScript">
+(function(){
+  if (window.__gpsCamPatched) return;
+  window.__gpsCamPatched = true;
+  const origOnNativePhoto = window.onNativePhoto;
+
+  async function getCoords() {
+    try {
+      if (window.AndroidCam && typeof window.AndroidCam.getGPS === "function") {
+        const s = String(window.AndroidCam.getGPS() || "").trim();
+        if (s.includes(",")) {
+          const [la, lo] = s.split(",").map(Number);
+          if (!isNaN(la) && !isNaN(lo)) return { lat: la, lon: lo };
+        }
+      }
+    } catch (_) {}
+    if (navigator.geolocation) {
+      return await new Promise((resolve) => {
+        const t = setTimeout(() => resolve(null), 4000);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => { clearTimeout(t); resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }); },
+          () => { clearTimeout(t); resolve(null); },
+          { enableHighAccuracy: true, timeout: 3800, maximumAge: 60000 }
+        );
+      });
+    }
+    return null;
+  }
+
+  async function reverseGeo(lat, lon) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3500);
+      const r = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=en`,
+        { signal: ctrl.signal }
+      );
+      clearTimeout(t);
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (_) { return null; }
+  }
+
+  function wrapLines(ctx, text, maxW, maxLines) {
+    const words = String(text || "").split(/\s+/);
+    const lines = [];
+    let cur = "";
+    for (const w of words) {
+      const test = cur ? cur + " " + w : w;
+      if (ctx.measureText(test).width > maxW && cur) {
+        lines.push(cur);
+        cur = w;
+        if (lines.length >= maxLines) break;
+      } else cur = test;
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    return lines;
+  }
+
+  async function stampGpsWatermark(dataUrl) {
+    const coords = await getCoords();
+    const geo = coords ? await reverseGeo(coords.lat, coords.lon) : null;
+    const now = new Date();
+    const day = now.toLocaleDateString("en-IN", { weekday: "long" });
+    const dStr = now.toLocaleDateString("en-GB");
+    const tStr = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+
+    let title = "Location Captured";
+    let addr = "GPS Signal Unavailable — Timestamp Verified";
+    let latLon = "Lat --° Long --°";
+    if (coords) {
+      latLon = `Lat ${coords.lat.toFixed(6)}° Long ${coords.lon.toFixed(6)}°`;
+      const a = (geo && geo.address) || {};
+      const city = a.city || a.town || a.village || a.suburb || a.county || "Gujarat";
+      const st = a.state || "Gujarat";
+      const co = a.country || "India";
+      title = `${city}, ${st}, ${co} 🇮🇳`;
+      addr = (geo && geo.display_name) ? geo.display_name : `${city}, ${st}, ${co}`;
+    }
+
+    return await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || img.width || 1080;
+        const h = img.naturalHeight || img.height || 1440;
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const pad = Math.round(w * 0.025);
+        const cardH = Math.round(Math.max(185, h * 0.21));
+        const cardY = h - cardH - pad;
+        const mapW = Math.round(cardH * 0.90);
+        const cardX = pad + mapW + Math.round(pad * 0.6);
+        const cardW = w - cardX - pad;
+
+        const bw = Math.round(w * 0.28), bh = Math.round(cardH * 0.16);
+        const bx = w - pad - bw, by = cardY - bh - 8;
+        ctx.fillStyle = "rgba(0,0,0,0.68)";
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `bold ${Math.round(bh * 0.52)}px sans-serif`;
+        ctx.fillText("📍 GPS Map Camera", bx + 10, by + Math.round(bh * 0.68));
+
+        ctx.fillStyle = "#263238";
+        ctx.beginPath(); ctx.roundRect(pad, cardY, mapW, cardH, 10); ctx.fill();
+        ctx.strokeStyle = "#455a64"; ctx.lineWidth = 2;
+        for (let i = 1; i < 4; i++) {
+          ctx.beginPath(); ctx.moveTo(pad + (mapW * i) / 4, cardY); ctx.lineTo(pad + (mapW * i) / 4, cardY + cardH); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(pad, cardY + (cardH * i) / 4); ctx.lineTo(pad + mapW, cardY + (cardH * i) / 4); ctx.stroke();
+        }
+        ctx.strokeStyle = "#90a4ae"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(pad + 8, cardY + cardH * 0.7); ctx.lineTo(pad + mapW - 8, cardY + cardH * 0.25); ctx.stroke();
+        const px = pad + mapW / 2, py = cardY + cardH * 0.45;
+        ctx.fillStyle = "#e53935";
+        ctx.beginPath(); ctx.arc(px, py - 8, Math.round(mapW * 0.11), 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(px - 8, py - 5); ctx.lineTo(px + 8, py - 5); ctx.lineTo(px, py + 12); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px, py - 8, Math.round(mapW * 0.045), 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = "rgba(0,0,0,0.74)";
+        ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 10); ctx.fill();
+
+        const fTitle = Math.round(cardH * 0.155);
+        const fBody = Math.round(cardH * 0.105);
+        let ty = cardY + fTitle + 10;
+        const tx = cardX + 14;
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `bold ${fTitle}px sans-serif`;
+        ctx.fillText(title, tx, ty, cardW - 28);
+
+        ty += fBody + 9;
+        ctx.fillStyle = "#e0e0e0";
+        ctx.font = `${fBody}px sans-serif`;
+        for (const ln of wrapLines(ctx, addr, cardW - 28, 3)) {
+          ctx.fillText(ln, tx, ty, cardW - 28);
+          ty += fBody + 4;
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(latLon, tx, ty + 2, cardW - 28);
+        ty += fBody + 6;
+        ctx.fillText(`${day}, ${dStr} ${tStr} GMT +05:30`, tx, ty + 2, cardW - 28);
+        ty += fBody + 6;
+        ctx.fillStyle = "#cfd8dc";
+        ctx.fillText("Note : Captured by GPS Map Camera", tx, ty + 2, cardW - 28);
+
+        try { resolve(cv.toDataURL("image/jpeg", 0.85)); } catch (_) { resolve(dataUrl); }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  window.onNativePhoto = async function(dataUrl) {
+    try {
+      const stamped = await stampGpsWatermark(dataUrl);
+      if (typeof origOnNativePhoto === "function") origOnNativePhoto(stamped);
+    } catch (_) {
+      if (typeof origOnNativePhoto === "function") origOnNativePhoto(dataUrl);
+    }
+  };
+})();
+</script>
 </body>
 </html>

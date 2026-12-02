@@ -23,6 +23,22 @@ class MainActivity : Activity() {
     private var cameraUri: Uri? = null
 
     inner class CamBridge {
+        @android.webkit.JavascriptInterface
+        fun getGPS(): String {
+            return try {
+                val fine = androidx.core.content.ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                val coarse = androidx.core.content.ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (!fine && !coarse) return ""
+                val lm = getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+                var best: android.location.Location? = null
+                for (p in listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.PASSIVE_PROVIDER)) {
+                    val loc = try { lm.getLastKnownLocation(p) } catch (_: Exception) { null }
+                    if (loc != null && (best == null || loc.accuracy < best.accuracy)) best = loc
+                }
+                if (best != null) "${best.latitude},${best.longitude}" else ""
+            } catch (_: Exception) { "" }
+        }
+
         @JavascriptInterface
         fun openCamera() {
             runOnUiThread { launchCamera() }
@@ -30,9 +46,10 @@ class MainActivity : Activity() {
     }
 
     private fun launchCamera() {
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.CAMERA), 1002)
-            return
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1002)
+            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return
         }
         try {
             val f = File(cacheDir, "visit_${System.currentTimeMillis()}.jpg")
@@ -85,6 +102,7 @@ class MainActivity : Activity() {
             domStorageEnabled = true
             allowFileAccess = true
             allowContentAccess = true
+            setGeolocationEnabled(true)
         }
         webView.addJavascriptInterface(CamBridge(), "AndroidCam")
         webView.addJavascriptInterface(ShareBridge(), "AndroidShare")
@@ -101,7 +119,11 @@ class MainActivity : Activity() {
                 if (req?.isForMainFrame == true && view?.url?.startsWith("https://") == true) view.loadUrl("file:///android_asset/index.html")
             }
         }
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: android.webkit.GeolocationPermissions.Callback?) {
+                callback?.invoke(origin, true, false)
+            }
+        }
         webView.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         webView.loadUrl("https://munjani-toyota-3004c.web.app")
     }
