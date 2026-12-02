@@ -773,18 +773,29 @@ function renderRoleDashboard() {
         </div>`;
       });
     }
-  } else if (hodTab === "teams") {
-    const bOpts = branches.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
-    html += `<div class="tl-card" style="border-left:4px solid #dc2626"><div style="font-weight:700;margin-bottom:8px">+ Add Team Leader (TL)</div><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="newTlName" placeholder="TL Name" style="flex:1;min-width:120px;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><select id="newTlBranch" style="flex:1;min-width:120px;padding:7px;border:1px solid #cbd5e1;border-radius:8px">${bOpts}</select><button type="button" class="btn-add" onclick="addTL()">+ Add TL</button></div></div>`;
-    mtData.tls.forEach((tl, ti) => {
-      const tlBOpts = branches.map(b => `<option value="${esc(b)}" ${b === tl.branch ? "selected" : ""}>${esc(b)}</option>`).join("");
-      html += `<div class="tl-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b style="color:#dc2626">👤 TL - ${esc(tl.name)} (${tl.sos.length})</b><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${(isHOD || p.manageLogins) ? `<button type="button" class="btn-xs" style="background:#fef3c7;color:#92400e" onclick="editTLLogin(${ti})">🔑 ${tl.user ? "ID: " + esc(tl.user) : "TL Login"}</button>` : ""}<select onchange="mtData.tls[${ti}].branch=this.value;pushTeamsCloud()" style="padding:4px;border-radius:6px;border:1px solid #cbd5e1;font-size:11px">${tlBOpts}</select><button type="button" class="btn-xs btn-del" onclick="mtData.tls.splice(${ti},1);pushTeamsCloud()">🗑</button></div></div>`;
-      tl.sos.forEach((so, si) => {
-        const cred = so.user ? `<small style="color:#16a34a;display:block">ID: ${esc(so.user)} | Pass: ${esc(so.pass)}</small>` : '<small style="color:#94a3b8;display:block">No login set</small>';
-        html += `<div class="so-chip"><div><span>${esc(so.name)}</span>${cred}</div><div style="display:flex;gap:4px">${(isHOD || p.manageLogins) ? `<button type="button" class="btn-xs" style="background:#fef3c7;color:#92400e" onclick="editSOLogin(${ti},${si})">🔑 Login</button>` : ""}<button type="button" class="btn-xs btn-swap" onclick="swapSO(${ti},${si})">⇄ Swap</button><button type="button" class="btn-xs btn-del" onclick="mtData.tls[${ti}].sos.splice(${si},1);pushTeamsCloud()">✕</button></div></div>`;
+  } else if(roleTab==="teams" && (isHOD || p.editTeams)){
+    const branches=getBranchesList();
+    const bOpts=branches.map(b=>`<option value="${b}" ${b===fBranch?'selected':''}>${b}</option>`).join("");
+    if(isHOD){
+      html += `<div class="tl-card" style="border-left:4px solid #0f172a"><div style="font-weight:700;margin-bottom:6px">🏢 + Add New Branch</div><div style="display:flex;gap:6px"><input id="newBrName" placeholder="Branch - City (e.g. Adajan - Surat)" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><button type="button" class="btn-add" style="background:#0f172a" onclick="addBranch()">+ Branch</button></div></div>`;
+    }
+    html += `<div class="tl-card" style="border-left:4px solid #dc2626"><div style="font-weight:700;margin-bottom:6px">+ Add Team Leader (TL)</div><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="newTlName" placeholder="TL Name" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><select id="newTlBranch" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:8px">${bOpts}</select><button type="button" class="btn-add" onclick="addTL()">+ Add TL</button></div></div>`;
+    if(fBranch==="ALL"){
+      html += `<div class="tl-card" style="text-align:center;color:#475569;font-weight:700;padding:18px">👆 Upar se Branch select karein to view its TLs &amp; SOs</div>`;
+    } else {
+      const matched = mtData.tls.map((tl,ti)=>({tl,ti})).filter(x=>(x.tl.branch||"").trim()===fBranch.trim() && (fTL==="ALL"||x.tl.name===fTL));
+      if(!matched.length) html += `<div class="tl-card" style="text-align:center;color:#64748b">No TLs in <b>${fBranch}</b> yet. Add a TL above!</div>`;
+      matched.forEach(({tl,ti})=>{
+        const tlBOpts=branches.map(b=>`<option value="${b}" ${b===tl.branch?'selected':''}>${b}</option>`).join("");
+        const shownSOs = tl.sos.map((so,si)=>({so,si})).filter(x=>fSO==="ALL"||x.so.name===fSO);
+        html += `<div class="tl-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b style="color:#dc2626">👤 TL - ${tl.name} (${shownSOs.length})</b><div style="display:flex;gap:4px">${(isHOD||p.manageLogins)?`<button type="button" class="btn-xs" style="background:#fef3c7;color:#92400e" onclick="editTLLogin(${ti})">🔑 ${tl.user||'TL Login'}</button>`:''}<select onchange="mtData.tls[${ti}].branch=this.value;pushTeamsCloud()" style="padding:4px;border-radius:6px;border:1px solid #cbd5e1;font-size:11px">${tlBOpts}</select><button type="button" class="btn-xs btn-del" onclick="mtData.tls.splice(${ti},1);pushTeamsCloud()">🗑</button></div></div>`;
+        shownSOs.forEach(({so,si})=>{
+          const cred=so.user?`<small style="color:#16a34a;display:block">ID: ${so.user} | Pass: ${so.pass}</small>`:'<small style="color:#94a3b8;display:block">No login set</small>';
+          html+=`<div class="so-chip"><div><span>${so.name}</span>${cred}</div><div style="display:flex;gap:4px">${(isHOD||p.manageLogins)?`<button type="button" class="btn-xs" style="background:#fef3c7;color:#92400e" onclick="editSOLogin(${ti},${si})">🔑 Login</button>`:''}<button type="button" class="btn-xs btn-swap" onclick="swapSO(${ti},${si})">⇄ Swap</button><button type="button" class="btn-xs btn-del" onclick="mtData.tls[${ti}].sos.splice(${si},1);pushTeamsCloud()">✕</button></div></div>`;
+        });
+        html += `<div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap"><input id="addSo_${ti}" placeholder="SO Name" style="flex:2;padding:6px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px">${(isHOD||p.manageLogins)?`<input id="addSoU_${ti}" placeholder="ID" style="flex:1;padding:6px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px"><input id="addSoP_${ti}" placeholder="Pass" style="flex:1;padding:6px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px">`:`<input type="hidden" id="addSoU_${ti}"><input type="hidden" id="addSoP_${ti}">`}<button type="button" class="btn-add" style="padding:6px 10px;font-size:12px" onclick="addSO(${ti})">+ SO</button></div></div>`;
       });
-      html += `<div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap"><input id="addSo_${ti}" placeholder="SO Name" style="flex:2;min-width:100px;padding:6px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px"><input id="addSoU_${ti}" placeholder="ID" style="flex:1;min-width:55px;padding:6px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px"><input id="addSoP_${ti}" placeholder="Pass" style="flex:1;min-width:55px;padding:6px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px"><button type="button" class="btn-add" style="padding:6px 10px;font-size:12px" onclick="addSO(${ti})">+ SO</button></div></div>`;
-    });
+    }
   } else if (hodTab === "rights" && isHOD) {
     const bOpts = branches.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
     html += `<div class="tl-card" style="border-left:4px solid #dc2626"><div style="font-weight:700;margin-bottom:8px">+ Create Manager &amp; Assign Rights</div><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="mName" placeholder="Manager Name" style="flex:1;min-width:120px;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><input id="mUser" placeholder="Username" style="flex:1;min-width:90px;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><input id="mPass" placeholder="Password" style="flex:1;min-width:90px;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><select id="mBranch" style="flex:1;min-width:130px;padding:7px;border:1px solid #cbd5e1;border-radius:8px">${bOpts}</select><button type="button" class="btn-add" onclick="addManager()">+ Add Manager</button></div></div>`;
