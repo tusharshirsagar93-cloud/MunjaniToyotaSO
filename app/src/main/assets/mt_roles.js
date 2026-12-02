@@ -781,10 +781,10 @@ function renderRoleDashboard() {
     const branches = getBranchesList();
     const bOpts = branches.map(b => `<option value="${b}" ${b === roleBranchFilter ? 'selected' : ''}>${b}</option>`).join("");
     html += `<div class="tl-card" style="border-left:4px solid #dc2626"><div style="font-weight:700;margin-bottom:6px">+ Add Team Leader (TL)</div><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="newTlName" placeholder="TL Name" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><select id="newTlBranch" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:8px">${bOpts}</select><button type="button" class="btn-add" onclick="addTL()">+ Add TL</button></div></div>`;
-    if (roleBranchFilter === "ALL") {
+    if (false) {
       html += `<div class="tl-card" style="text-align:center;color:#475569;font-weight:700;padding:18px">👆 Upar se Branch select karein to view its TLs &amp; SOs</div>`;
     } else {
-      const matched = mtData.tls.map((tl, ti) => ({tl, ti})).filter(x => (x.tl.branch || "").trim() === roleBranchFilter.trim() && (roleTlFilter === "ALL" || x.tl.id === roleTlFilter || x.tl.name === roleTlFilter));
+      const matched = mtData.tls.map((tl, ti) => ({tl, ti})).filter(x => (roleBranchFilter === "ALL" || (x.tl.branch || "").trim() === roleBranchFilter.trim()) && (roleTlFilter === "ALL" || x.tl.id === roleTlFilter || x.tl.name === roleTlFilter));
       if (!matched.length) html += `<div class="tl-card" style="text-align:center;color:#64748b">No TLs in <b>${roleBranchFilter}</b> yet. Add a TL above!</div>`;
       matched.forEach(({tl, ti}) => {
         const tlBOpts = branches.map(b => `<option value="${b}" ${b === tl.branch ? 'selected' : ''}>${b}</option>`).join("");
