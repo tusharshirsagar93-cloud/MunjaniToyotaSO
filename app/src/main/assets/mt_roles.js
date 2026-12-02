@@ -457,6 +457,10 @@ function populateRoleDropdowns(sess) {
     if (soInp) { soInp.value = sess.name; soInp.readOnly = true; }
   }
 
+  if (bSel && !bSel.dataset.roleWired) {
+    bSel.dataset.roleWired = "1";
+    bSel.addEventListener("change", handleRoleBranchChange);
+  }
   tlSel.onchange = () => {
     roleTlFilter = tlSel.value;
     roleSoFilter = "ALL";
